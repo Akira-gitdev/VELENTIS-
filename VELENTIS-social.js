@@ -21,7 +21,7 @@
     if (!list.length) return '<p class="note">No messages yet. Say hello.</p>';
     return list.map(function (m) {
       var mine = m.sender === ses().id;
-      return '<div class="msg ' + (mine ? 'you' : 'ai') + '">' + (who && !mine ? '<div class="note" style="font-weight:700;margin-bottom:2px">' + esc(who(m.sender)) + '</div>' : '') + esc(m.body) + '<div class="note" style="text-align:right;margin-top:2px;opacity:.7">' + when(m.created_at) + '</div></div>';
+      return '<div class="msg ' + (mine ? 'you' : 'ai') + '">' + (who && !mine ? '<div class="note" style="font-weight:700;margin-bottom:2px">' + esc(who(m.sender)) + '</div>' : '') + esc(m.body) + '<div class="note" style="text-align:right;margin-top:2px;opacity:.7">' + when(m.created_at) + (mine && typeof m.read === 'boolean' ? (m.read ? ' \u2713\u2713' : ' \u2713') : '') + '</div></div>';
     }).join('');
   }
   function compose(id, ph) {
@@ -30,7 +30,29 @@
   function keep(el) { var l = el.querySelector('.msgs'); if (l && l.lastElementChild) l.lastElementChild.scrollIntoView({ block: 'end' }); }
 
   /* ---------- shared data ---------- */
-  var S = { friends: null, prof: {}, unread: {}, last: {}, guilds: null, invites: [], finv: [], msg: '', busy: false };
+  var S = { friends: null, prof: {}, unread: {}, last: {}, guilds: null, invites: [], finv: [], msg: '', busy: false, bonds: {}, show: true };
+  /* ---------- online dot, bonds ---------- */
+  var BK = { buddy: ['Buddies', ['New buddies', 'Chat pals', 'Good buddies', 'Close buddies', 'Best buddies', 'Buddy legends']], bro: ['Bros', ['New bros', 'Squad bros', 'Solid bros', 'Ride or die', 'Brotherhood', 'Bro legends']], bestie: ['Besties', ['New besties', 'Sweet besties', 'Close besties', 'Inseparable', 'Heart besties', 'Bestie legends']], soulmate: ['Soulmates', ['Just matched', 'Kindred', 'Bound', 'Devoted', 'Eternal', 'Legendary soulmates']] };
+  var BL = [0, 50, 150, 400, 900, 1800];
+  function blevel(pts) { var l = 0; BL.forEach(function (t, i) { if (pts >= t) l = i; }); return l; }
+  function bondOf(id) { return S.bonds[id] || null; }
+  function bondTxt(b) { return b.status === 'pending' ? BK[b.kind][0] + ' (waiting)' : BK[b.kind][0] + ' · Lv ' + (blevel(b.points) + 1); }
+  function isOn(p) { return p && p.show_online !== false && p.last_seen && Date.now() - new Date(p.last_seen).getTime() < 150000; }
+  function dot(p) { return '<span aria-label="' + (isOn(p) ? 'online' : 'offline') + '" style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:' + (isOn(p) ? '#3bb273' : '#8a8f98') + '"></span>'; }
+  function seenTxt(p) {
+    if (!p) return '';
+    if (p.show_online === false) return 'Status hidden';
+    if (isOn(p)) return 'Online';
+    if (!p.last_seen) return 'Offline';
+    var s = Math.round((Date.now() - new Date(p.last_seen).getTime()) / 1000);
+    return 'Last seen ' + (s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago');
+  }
+  function loadBonds() {
+    if (!ok()) return Promise.resolve(); var me = ses().id;
+    return O.req('GET', '/rest/v1/bonds?select=a,b,kind,status,requested_by,points&or=(a.eq.' + me + ',b.eq.' + me + ')').then(function (rows) {
+      S.bonds = {}; (rows || []).forEach(function (b) { var o = b.a === me ? b.b : b.a; S.bonds[o] = b; });
+    }, function () { S.bonds = S.bonds || {}; });
+  }
   function loadBase() {
     if (!ok()) return Promise.resolve();
     var me = ses().id;
@@ -39,8 +61,8 @@
       rows.forEach(function (r) { var o = r.user_id === me ? r.friend_id : r.user_id; if (r.status === 'accepted') acc.push(o); else if (r.friend_id === me) incoming.push(o); });
       S.friends = acc; S.finv = incoming;
       var ids = acc.concat(incoming); if (!ids.length) return [];
-      return O.req('GET', '/rest/v1/profiles?select=id,username,level,week_xp,total_xp&id=in.(' + ids.join(',') + ')');
-    }).then(function (ps) { (ps || []).forEach(function (p) { S.prof[p.id] = p; }); S.msg = ''; }, function (e) { S.msg = nice(e); });
+      return O.req('GET', '/rest/v1/profiles?select=id,username,level,week_xp,total_xp,last_seen,show_online&id=in.(' + ids.join(',') + ')').catch(function () { return O.req('GET', '/rest/v1/profiles?select=id,username,level,week_xp,total_xp&id=in.(' + ids.join(',') + ')'); });
+    }).then(function (ps) { (ps || []).forEach(function (p) { S.prof[p.id] = p; }); S.msg = ''; return loadBonds(); }, function (e) { S.msg = nice(e); });
   }
   function loadUnread() {
     if (!ok()) return Promise.resolve();
@@ -68,12 +90,14 @@
   function renderChats() {
     var el = $('v-chats'); if (!ok()) { gate(el, 'Chats', 'mail'); return; }
     var list = (S.friends || []).slice().sort(function (a, b) { var x = S.last[a] ? S.last[a].created_at : '', y = S.last[b] ? S.last[b].created_at : ''; return x < y ? 1 : -1; });
-    el.innerHTML = bar(u.BACK_TOOLS, 'Chats') + (S.msg ? '<div class="card pad"><p class="note" style="margin:0">' + esc(S.msg) + '</p></div>' : '') +
+    var reqs = Object.keys(S.bonds).filter(function (k) { var b = S.bonds[k]; return b.status === 'pending' && b.requested_by !== ses().id; });
+    el.innerHTML = bar(u.BACK_TOOLS, 'Chats') + reqs.map(function (k) { var b = S.bonds[k]; return '<div class="card pad"><div class="nm"><b>' + esc(name(k)) + '</b> wants to be ' + esc(BK[b.kind][0]) + ' with you.</div><div class="chips" style="margin-top:8px"><button class="btn2 main" data-act="sb-yes" data-id="' + k + '">Accept</button><button class="btn2" data-act="sb-no" data-id="' + k + '">No thanks</button></div></div>'; }).join('') + (S.msg ? '<div class="card pad"><p class="note" style="margin:0">' + esc(S.msg) + '</p></div>' : '') +
       (list.length ? '<ul class="list">' + list.map(function (id) {
         var p = S.prof[id] || { username: 'friend' }, l = S.last[id], n = S.unread[id] || 0;
-        return '<li><button class="card row btn" data-act="sc-open" data-id="' + id + '"><span class="chip"><b>' + esc(p.username.charAt(0).toUpperCase()) + '</b></span><span class="txt"><div class="nm">' + esc(p.username) + '</div><div class="sub">' + (l ? esc((l.sender === ses().id ? 'You: ' : '') + l.body.slice(0, 40)) : 'Say hello') + '</div></span>' + (n ? '<span class="pill" style="color:var(--accent);border-color:var(--accent)">' + n + ' new</span>' : ic('chev')) + '</button></li>';
+        var bd = bondOf(id);
+        return '<li><button class="card row btn" data-act="sc-open" data-id="' + id + '"><span class="chip"><b>' + esc(p.username.charAt(0).toUpperCase()) + '</b></span><span class="txt"><div class="nm">' + dot(p) + esc(p.username) + (bd ? ' <span class="pill">' + esc(bondTxt(bd)) + '</span>' : '') + '</div><div class="sub">' + (l ? esc((l.sender === ses().id ? 'You: ' : '') + l.body.slice(0, 40)) : 'Say hello') + '</div></span>' + (n ? '<span class="pill" style="color:var(--accent);border-color:var(--accent)">' + n + ' new</span>' : ic('chev')) + '</button></li>';
       }).join('') + '</ul>' : '<div class="card hero"><span class="chip">' + ic('users') + '</span><h2>No friends to chat with yet</h2><p>Add a friend by username first. Then you can message each other here.</p></div><button class="btn2 main" data-act="go" data-to="friends">Open friends</button>') +
-      '<p class="note">Chats are only between you and your friend. Be kind. You can delete your own messages by long pressing them.</p>';
+      '<button class="btn2" data-act="sc-online" style="margin-top:10px">' + (S.show ? 'Showing my online status. Tap to hide' : 'Hiding my online status. Tap to show') + '</button><p class="note">Chats are only between you and your friend. Be kind. Use Report in a chat if someone is rude.</p>';
   }
   V.registerTool('chats', function () { renderChats(); if (ok()) Promise.all([loadBase(), loadUnread()]).then(function () { if (V.view() === 'chats') renderChats(); }); });
 
@@ -81,17 +105,29 @@
   var T = { id: null, msgs: [], busy: false };
   function renderThread() {
     var el = $('v-chat'); if (!ok() || !T.id) { gate(el, 'Chat', 'mail'); return; }
-    el.innerHTML = bar('data-act="go" data-to="chats"', name(T.id)) + '<div class="msgs" id="scList">' + bubbles(T.msgs) + '</div>' + compose('scForm', 'Message ' + esc(name(T.id)));
+    var bd = bondOf(T.id), p = S.prof[T.id];
+    var pan = '';
+    if (T.panel === 'bond') {
+      pan = '<div class="card pad">' + (bd ? '<div class="nm"><b>' + esc(bondTxt(bd)) + '</b></div><div class="sub">' + esc(BK[bd.kind][1][blevel(bd.points)]) + ' · ' + bd.points + ' points' + (blevel(bd.points) < 5 ? ' · next level at ' + BL[blevel(bd.points) + 1] : ' · max level') + '</div><div class="note">Points grow when you chat (up to 30 a day) and send gifts.</div><button class="btn2' + (T.pend ? ' warn' : '') + '" data-act="sb-end" style="margin-top:8px">' + (T.pend ? 'Tap again to end it' : (bd.status === 'pending' ? 'Cancel request' : 'End this bond')) + '</button>' :
+        '<div class="nm"><b>Make a bond</b></div><div class="note">Both of you must accept. Either can end it anytime.</div><div class="chips" style="margin-top:8px">' + Object.keys(BK).map(function (k) { return '<button class="btn2" data-act="sb-ask" data-id="' + k + '">' + BK[k][0] + '</button>'; }).join('') + '</div>') + '</div>';
+    } else if (T.panel === 'report') {
+      pan = '<form class="form" id="scRep"><div class="note">Tell us what happened. The owner will read it.</div><input class="field" id="scRepIn" maxlength="300" placeholder="What did they do?"><button class="add" type="submit">Send report</button></form>';
+    } else if (T.panel === 'block') {
+      pan = '<div class="card pad"><div class="note">Blocking removes ' + esc(name(T.id)) + ' from your friends and ends the chat and any bond.</div><button class="btn2 warn" data-act="sc-blockyes" style="margin-top:8px">Yes, block</button></div>';
+    }
+    el.innerHTML = bar('data-act="go" data-to="chats"', name(T.id)) + '<div class="note" id="scTyp" style="padding:0 4px">' + (p ? dot(p) : '') + esc(seenTxt(p)) + '</div><div class="chips" style="margin:6px 0"><button class="tag" data-act="sc-panel" data-id="bond">' + (bd ? esc(bondTxt(bd)) : 'Bond') + '</button><button class="tag" data-act="sc-panel" data-id="report">Report</button><button class="tag" data-act="sc-panel" data-id="block">Block</button></div>' + pan + '<div class="msgs" id="scList">' + bubbles(T.msgs) + '</div>' + compose('scForm', 'Message ' + esc(name(T.id)));
     keep(el);
   }
   V.registerView('chat', function () { renderThread(); });
   function pullThread() {
     if (!ok() || !T.id) return Promise.resolve();
     var me = ses().id, other = T.id;
-    return O.req('GET', '/rest/v1/direct_messages?select=id,sender,recipient,body,created_at&or=(and(sender.eq.' + me + ',recipient.eq.' + other + '),and(sender.eq.' + other + ',recipient.eq.' + me + '))&order=created_at.asc&limit=100').then(function (rows) {
-      var changed = (rows || []).length !== T.msgs.length || (rows.length && rows[rows.length - 1].id !== (T.msgs[T.msgs.length - 1] || {}).id);
+    return O.req('GET', '/rest/v1/direct_messages?select=id,sender,recipient,body,created_at,read&or=(and(sender.eq.' + me + ',recipient.eq.' + other + '),and(sender.eq.' + other + ',recipient.eq.' + me + '))&order=created_at.asc&limit=100').then(function (rows) {
+      var sig = function (a) { return (a || []).map(function (m) { return m.id + (m.read ? 'r' : ''); }).join(','); };
+      var changed = sig(rows) !== sig(T.msgs);
       T.msgs = rows || [];
       if (changed && V.view() === 'chat') { var inp = $('scFormIn'), v = inp ? inp.value : ''; renderThread(); if ($('scFormIn')) $('scFormIn').value = v; }
+      O.req('GET', '/rest/v1/typing?select=at&from_user=eq.' + other + '&to_user=eq.' + me).then(function (r) { var el = $('scTyp'), p = S.prof[other]; if (el && V.view() === 'chat' && T.id === other) { var on = r && r[0] && Date.now() - new Date(r[0].at).getTime() < 6000; el.innerHTML = on ? '<b>typing...</b>' : (p ? dot(p) : '') + esc(seenTxt(p)); } }, function () {});
       return O.req('PATCH', '/rest/v1/direct_messages?recipient=eq.' + me + '&sender=eq.' + other + '&read=eq.false', { read: true }, { 'Prefer': 'return=minimal' });
     }).catch(function (e) { S.msg = nice(e); });
   }
@@ -149,7 +185,7 @@
     ]).then(function (r) {
       var members = r[0] || [], msgs = r[1] || [];
       var ids = members.map(function (m) { return m.user_id; }).concat(msgs.map(function (m) { return m.sender; })).filter(function (i, k, a) { return a.indexOf(i) === k; });
-      return O.req('GET', '/rest/v1/profiles?select=id,username,level,week_xp,total_xp&id=in.(' + ids.join(',') + ')').then(function (ps) {
+      return O.req('GET', '/rest/v1/profiles?select=id,username,level,week_xp,total_xp,last_seen,show_online&id=in.(' + ids.join(',') + ')').then(function (ps) {
         (ps || []).forEach(function (p) { S.prof[p.id] = p; });
         var changed = msgs.length !== G.msgs.length || members.length !== G.members.length || (msgs.length && msgs[msgs.length - 1].id !== (G.msgs[G.msgs.length - 1] || {}).id);
         G.members = members; G.msgs = msgs;
@@ -179,7 +215,14 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-act]'); if (!t || t.disabled) return;
     var a = t.getAttribute('data-act'), id = t.getAttribute('data-id');
-    if (a === 'sc-open') { T = { id: id, msgs: [], busy: false }; V.go('chat'); pullThread(); }
+    if (a === 'sc-open') { T = { id: id, msgs: [], busy: false, panel: null, pend: false }; V.go('chat'); pullThread(); }
+    else if (a === 'sc-panel') { T.panel = T.panel === id ? null : id; T.pend = false; renderThread(); }
+    else if (a === 'sb-ask') { O.req('POST', '/rest/v1/rpc/bond_request', { other: T.id, k: id }).then(loadBonds).then(function () { T.panel = 'bond'; renderThread(); }, function (er) { T.panel = null; renderThread(); V.toast(nice(er)); }); }
+    else if (a === 'sb-yes') { O.req('POST', '/rest/v1/rpc/bond_accept', { other: id }).then(loadBonds).then(function () { if (V.view() === 'chats') renderChats(); V.toast('Bond made'); }, function (er) { V.toast(nice(er)); }); }
+    else if (a === 'sb-no') { O.req('POST', '/rest/v1/rpc/bond_end', { other: id }).then(loadBonds).then(function () { if (V.view() === 'chats') renderChats(); }); }
+    else if (a === 'sb-end') { if (!T.pend) { T.pend = true; renderThread(); setTimeout(function () { T.pend = false; if (V.view() === 'chat') renderThread(); }, 3000); return; } O.req('POST', '/rest/v1/rpc/bond_end', { other: T.id }).then(loadBonds).then(function () { T.pend = false; T.panel = null; renderThread(); }); }
+    else if (a === 'sc-blockyes') { var me2 = ses().id; O.req('POST', '/rest/v1/rpc/bond_end', { other: T.id }).catch(function () {}).then(function () { return O.req('DELETE', '/rest/v1/friends?or=(and(user_id.eq.' + me2 + ',friend_id.eq.' + T.id + '),and(user_id.eq.' + T.id + ',friend_id.eq.' + me2 + '))'); }).then(loadBase).then(function () { V.toast('Blocked'); V.go('chats'); }, function (er) { V.toast(nice(er)); }); }
+    else if (a === 'sc-online') { S.show = !S.show; O.req('POST', '/rest/v1/rpc/set_show_online', { v: S.show }).then(function () { renderChats(); }, function (er) { S.show = !S.show; V.toast(nice(er)); }); }
     else if (a === 'sg-open') {
       G = { id: id, g: (S.guilds || []).filter(function (g) { return g.id === id; })[0], members: [], msgs: [], tab: 'chat', msg: '', pend: false };
       V.go('guild'); Promise.all([loadBase(), pullGuild()]);
@@ -203,6 +246,9 @@
     if (f === 'scForm') {
       e.preventDefault(); var v = $('scFormIn').value.trim(); if (!v || T.busy) return; T.busy = true;
       O.req('POST', '/rest/v1/direct_messages', { sender: ses().id, recipient: T.id, body: v }, { 'Prefer': 'return=minimal' }).then(function () { $('scFormIn').value = ''; return pullThread(); }, function (er) { S.msg = nice(er); }).then(function () { T.busy = false; if (S.msg && V.view() === 'chat') { var l = $('scList'); if (l) l.insertAdjacentHTML('beforeend', '<div class="msg err">' + esc(S.msg) + '</div>'); S.msg = ''; } });
+    } else if (f === 'scRep') {
+      e.preventDefault(); var rr = $('scRepIn').value.trim(); if (!rr) return;
+      O.req('POST', '/rest/v1/reports', { reporter: ses().id, target: T.id, reason: rr }, { 'Prefer': 'return=minimal' }).then(function () { T.panel = null; renderThread(); V.toast('Report sent. Thank you.'); }, function (er) { V.toast(nice(er)); });
     } else if (f === 'sgForm') {
       e.preventDefault(); var w = $('sgFormIn').value.trim(); if (!w) return;
       O.req('POST', '/rest/v1/guild_messages', { guild_id: G.id, sender: ses().id, body: w }, { 'Prefer': 'return=minimal' }).then(function () { $('sgFormIn').value = ''; return pullGuild(); }, function (er) { G.msg = nice(er); renderGuild(); });
@@ -221,6 +267,52 @@
     if (document.hidden || !ok()) return;
     if (V.view() === 'chat') pullThread(); else if (V.view() === 'guild') pullGuild();
   }, 6000);
+
+  /* typing: tell the friend while you type */
+  var lastTyp = 0;
+  document.addEventListener('input', function (e) {
+    if (e.target.id !== 'scFormIn' || !T.id || Date.now() - lastTyp < 3000) return;
+    lastTyp = Date.now(); O.req('POST', '/rest/v1/rpc/typing_ping', { other: T.id }).catch(function () {});
+  });
+  /* presence, bans, gifts from the owner, announcements */
+  function banScreen(b) {
+    var d = $('banBox');
+    if (!d) { d = document.createElement('div'); d.id = 'banBox'; d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center'; document.body.appendChild(d); }
+    var perm = new Date(b.banned_until).getFullYear() > 2090;
+    d.innerHTML = '<div style="max-width:320px"><h2>Your online account is paused</h2><p>' + (b.reason ? esc(b.reason) : 'The owner paused it.') + '</p><p>' + (perm ? 'This is permanent.' : 'Until ' + esc(new Date(b.banned_until).toLocaleString()) + '.') + '</p><p style="opacity:.8">Your offline tools still work. Close the app to use them.</p></div>';
+  }
+  function claim() {
+    O.req('POST', '/rest/v1/rpc/grants_claim', {}).then(function (rows) {
+      (rows || []).forEach(function (g, i) {
+        var key = Date.now() + '-' + i, msg = g.note || 'A gift from Aki';
+        if (g.kind === 'crystals' && V.eco && V.eco.gift) V.eco.gift('crystals', g.amount);
+        else if (g.kind === 'loot' && V.eco && V.eco.gift) V.eco.gift('loot', g.amount, g.item);
+        else if (g.kind === 'xp' && V.core && V.core.gift) V.core.gift(g.amount, msg, key);
+        else if (g.kind === 'note') V.toast(msg);
+      });
+    }).catch(function () {});
+  }
+  function news() {
+    O.req('GET', '/rest/v1/announcements?select=id,body&order=id.desc&limit=1').then(function (r) {
+      if (!r || !r[0]) return; var seen = 0; try { seen = +localStorage.getItem('velentis.news') || 0; } catch (x) {}
+      if (r[0].id <= seen) return;
+      var d = document.createElement('div'); d.className = 'card pad'; d.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:9000';
+      d.innerHTML = '<div class="eyebrow">News from the owner</div><p style="margin:4px 0 8px">' + esc(r[0].body) + '</p><button class="btn2 main" id="newsOk">OK</button>';
+      document.body.appendChild(d); $('newsOk').onclick = function () { try { localStorage.setItem('velentis.news', String(r[0].id)); } catch (x) {} d.remove(); };
+    }).catch(function () {});
+  }
+  var pingN = 0;
+  function ping() {
+    if (document.hidden || !ok()) return;
+    O.req('POST', '/rest/v1/rpc/ping', {}).then(function (r) {
+      if (!r) return; S.show = r.show_online !== false;
+      if (r.banned_until && new Date(r.banned_until) > new Date()) { banScreen(r); return; }
+      var b = $('banBox'); if (b) b.remove();
+      if (pingN++ % 5 === 0) { claim(); news(); }
+    }).catch(function () {});
+  }
+  setInterval(ping, 60000); setTimeout(ping, 4000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(ping, 500); });
   V.registerSearch(function (q) {
     var out = [];
     if (/chat|messag|dm/.test(q)) out.push({ icon: 'mail', title: 'Chats', sub: 'Message friends', to: 'chats' });
@@ -228,5 +320,5 @@
     if (/invit/.test(q)) out.push({ icon: 'bell', title: 'Invites', sub: 'Guild and friend invites', to: 'invites' });
     return out;
   });
-  V.social = { unread: function () { return Object.keys(S.unread).reduce(function (n, k) { return n + S.unread[k]; }, 0); }, refresh: function () { return Promise.all([loadBase(), loadUnread(), loadInvites(), loadGuilds()]); } };
+  V.social = { unread: function () { return Object.keys(S.unread).reduce(function (n, k) { return n + S.unread[k]; }, 0); }, refresh: function () { return Promise.all([loadBase(), loadUnread(), loadInvites(), loadGuilds()]); }, ping: ping };
 })();

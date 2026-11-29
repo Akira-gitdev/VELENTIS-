@@ -338,6 +338,7 @@
   V.eco = {
     crystals: function () { return E.cr; }, gold: function () { return E.gold; },
     has: function (id) { return !!E.un[id]; }, cost: function (id) { var x = unl(id); return x ? x[2] : 0; }, name: function (id) { var x = unl(id); return x ? x[1] : id; },
+    gift: function (kind, amount, item) { amount = Math.max(0, Math.min(100000, amount | 0)); if (kind === 'crystals') { addCr(amount, 'gift'); return true; } if (kind === 'loot') { var it = { id: u.uid(), n: String(item || 'Gift').slice(0, 30), v: amount || 10 }; E.loot.push(it); E.loot = E.loot.slice(-40); save(); V.toast('You got ' + it.n); return true; } return false; },
     loot: loot, boss: boss, earnGold: earnGold, sync: function () { return welcome().then(function () { return Promise.all([pullGold(), loadFriends()]); }).then(function () { return loadTrades(); }); }
   };
   /* when you are already logged in, check for gifts a moment after the app opens */

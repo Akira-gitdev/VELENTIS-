@@ -299,6 +299,7 @@
     quests: quests, week: week, achievements: achievements, nextAction: nextAction,
     recent: function (n) { return C.ledger.slice(-n).reverse(); },
     setName: function (s) { C.name = String(s).trim().slice(0, 24); save(); },
+    gift: function (xp, label, key) { xp = Math.max(0, Math.min(100000, xp | 0)); if (xp && once('gift|' + key, 'admin.gift', 'discipline', xp, label || 'A gift')) { afterChange(); return true; } return false; },
     exportAll: exportAll, importAll: importAll, eraseAll: eraseAll
   };
 })();
