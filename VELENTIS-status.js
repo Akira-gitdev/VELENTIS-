@@ -34,6 +34,9 @@
         jobs.push(table(O, '/rest/v1/wallets?select=gold&limit=1').then(function (v) {
           R.push(item('Gold and trading', v === true ? 'ok' : v === false ? 'bad' : 'warn', v === true ? 'Ready.' : v === false ? 'The market tables are missing.' : 'Could not check.', v === false ? 'Run VELENTIS-supabase-3.sql once in Supabase.' : ''));
         }));
+        jobs.push(table(O, '/rest/v1/bonds?select=kind&limit=1').then(function (v) {
+          R.push(item('Chat upgrades and bonds', v === true ? 'ok' : v === false ? 'bad' : 'warn', v === true ? 'Ready.' : v === false ? 'The new chat tables are missing.' : 'Could not check.', v === false ? 'Run VELENTIS-supabase-5.sql once in Supabase.' : ''));
+        }));
       }
     }
     var ai = {}; try { ai = JSON.parse(localStorage.getItem('velentis.ai.v1') || '{}') || {}; } catch (e) {}
