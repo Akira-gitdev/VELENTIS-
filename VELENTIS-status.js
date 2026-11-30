@@ -39,6 +39,9 @@
         }));
       }
     }
+    if (ses) jobs.push(table(O, '/rest/v1/posts?select=id&limit=1').then(function (v) {
+      R.push(item('Feed', v === true ? 'ok' : v === false ? 'bad' : 'warn', v === true ? 'Ready.' : v === false ? 'The Feed tables are missing.' : 'Could not check.', v === false ? 'Run VELENTIS-supabase-6.sql once in Supabase.' : ''));
+    }));
     var ai = {}; try { ai = JSON.parse(localStorage.getItem('velentis.ai.v1') || '{}') || {}; } catch (e) {}
     R.push(item('AI key', ai.gem || ai.groq ? 'ok' : 'warn', ai.gem || ai.groq ? 'A key is saved (' + [ai.gem ? 'Gemini' : '', ai.groq ? 'Groq' : ''].filter(Boolean).join(' and ') + ').' : 'No key saved.', ai.gem || ai.groq ? '' : 'Vel chat and Language buddy need a free key. Open Vel settings. The Word course works without one.'));
     jobs.push(new Promise(function (res) {

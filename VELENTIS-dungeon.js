@@ -113,6 +113,7 @@
     D.history.unshift(Object.assign({ date: u.iso(new Date()), rank: A.rank, result: kind, distM: A.distM }, extra || {})); D.history = D.history.slice(0, 20);
     D.result = Object.assign({ kind: kind, rank: A.rank }, extra || {});
     D.active = null; ui.live = null; ui.trail = []; ui.quit = false; ui.boss = null; unwatch(); save(); draw();
+    if (kind === 'fail') V.emit('dungeon.fail', { rank: A.rank });
   }
   function reward(A, bonus) {
     V.emit('dungeon.clear', { ref: A.id, units: A.rank + 1 });

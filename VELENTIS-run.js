@@ -176,7 +176,7 @@
     if (m >= 200 && avg >= 0.5 && avg <= 7) {
       var units = Math.floor(m / 500);
       note = units > 0 ? 'Saved. XP earned for ' + plural(units, 'half kilometer') + '.' : 'Saved. Go 500 m to earn XP.';
-      if (units > 0) V.emit('run.done', { ref: id, units: units });
+      if (units > 0) V.emit('run.done', { ref: id, units: units, m: Math.round(m), sec: Math.round(sec) });
     } else note = avg > 7 ? 'Saved. That speed is too fast for a run, so no XP this time.' : 'Saved. Too short or too slow to earn XP.';
     var fresh = V.tiles.add(pts); if (fresh > 0) note += ' New areas explored: ' + fresh + '.';
     result = { m: m, sec: sec, pts: thin(pts, 120), note: note }; view = 'result'; render();

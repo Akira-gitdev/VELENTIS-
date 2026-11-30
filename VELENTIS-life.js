@@ -245,7 +245,7 @@
       var it = { id: 'c' + u.uid(), n: r[0], d: iso(new Date()), p: p };
       CP.log.push(it); CP.log = CP.log.slice(-24);
       if (!cpSave()) { CP.log.pop(); CH.err = 'Your phone has no room for this photo. Free some space and try again.'; renderChef(); return; }
-      V.emit('chef.cook', { ref: it.id }); V.toast('Dish saved. XP earned.'); chOpen = -1; CH.err = ''; renderChef();
+      V.emit('chef.cook', { ref: it.id, name: r[0], pic: p }); V.toast('Dish saved. XP earned.'); chOpen = -1; CH.err = ''; renderChef();
     }, function () { CH.err = 'That picture could not be read. Try another one.'; renderChef(); });
   });
   V.registerTool('notes', renderNotes);

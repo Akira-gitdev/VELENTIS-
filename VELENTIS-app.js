@@ -36,6 +36,7 @@
     { k: 'online', n: 'Account and sync', d: 'Log in, back up, use two phones', i: 'cloud' },
     { k: 'friends', n: 'Friends', d: 'Add friends and compare', i: 'users' },
     { k: 'chats', n: 'Chats', d: 'Message your friends', i: 'mail' },
+    { k: 'feed', n: 'Feed', d: 'See what your friends did today', i: 'users' },
     { k: 'guilds', n: 'Guilds', d: 'Small groups that cheer each other on', i: 'shield' },
     { k: 'invites', n: 'Invites', d: 'Guild and friend invitations', i: 'bell' },
     { k: 'board', n: 'Leaderboards', d: 'Weekly XP, distance, explorers', i: 'trophy' },
@@ -77,7 +78,7 @@
     var cv = $('v-' + name); document.body.setAttribute('data-sec', cv && cv.classList.contains('realm') ? 'realm' : 'tool');
     Object.keys(V.views).forEach(function (v) { var el = $('v-' + v); if (el) el.hidden = v !== name; });
     var NAVOF = { home: 'home', inventory: 'inventory', me: 'inventory', stats: 'inventory', look: 'inventory', world: 'world', run: 'world', reps: 'world', move: 'world',
-      messages: 'messages', online: 'messages', friends: 'messages', board: 'messages', chats: 'messages', chat: 'messages', guilds: 'messages', guild: 'messages', invites: 'messages' };
+      messages: 'messages', online: 'messages', friends: 'messages', board: 'messages', chats: 'messages', feed: 'messages', chat: 'messages', guilds: 'messages', guild: 'messages', invites: 'messages' };
     var on = NAVOF[name] || 'workshop';
     ['home', 'inventory', 'world', 'workshop', 'messages'].forEach(function (k) {
       var b = $('n-' + k); if (!b) return;
@@ -192,7 +193,7 @@
     ['Learn', ['course', 'quiz', 'facts', 'lib', 'cards', 'gent', 'skills']],
     ['Body', ['move', 'reps', 'run', 'dungeon']],
     ['Daily life', ['wardrobe', 'habits', 'plan', 'focus', 'mood', 'notes', 'count', 'spend', 'chef']],
-    ['Together', ['online', 'friends', 'board']],
+    ['Together', ['online', 'friends', 'feed', 'board']],
     ['More', ['manual', 'status', 'market', 'watch', 'voice']]
   ];
   function renderTools() {
@@ -207,7 +208,7 @@
     $('v-tools').innerHTML = '<div class="topbar"><button class="icon-btn" data-act="go" data-to="home" aria-label="Back">' + ic('back') + '</button><h1>All tools</h1></div>' + html;
   }
 
-  var FILEOF = { status: 'status', course: 'course', manual: 'manual', market: 'economy', ai: 'ai', story: 'ai', write: 'ai', chef: 'life', spend: 'life', notes: 'life', count: 'life', watch: 'life', voice: 'life', habits: 'habits', cards: 'mind', plan: 'self', focus: 'self', mood: 'self', quiz: 'learn', facts: 'learn', lib: 'learn', gent: 'learn', skills: 'learn', move: 'fit', reps: 'move', run: 'run', online: 'online', friends: 'online', board: 'online', chats: 'social', guilds: 'social', invites: 'social', dungeon: 'dungeon', wardrobe: 'wardrobe', market: 'economy', lang: 'lang' };
+  var FILEOF = { feed: 'feed', status: 'status', course: 'course', manual: 'manual', market: 'economy', ai: 'ai', story: 'ai', write: 'ai', chef: 'life', spend: 'life', notes: 'life', count: 'life', watch: 'life', voice: 'life', habits: 'habits', cards: 'mind', plan: 'self', focus: 'self', mood: 'self', quiz: 'learn', facts: 'learn', lib: 'learn', gent: 'learn', skills: 'learn', move: 'fit', reps: 'move', run: 'run', online: 'online', friends: 'online', board: 'online', chats: 'social', guilds: 'social', invites: 'social', dungeon: 'dungeon', wardrobe: 'wardrobe', market: 'economy', lang: 'lang' };
   function renderSoon() {
     var t = stub && toolByKey(stub);
     if (!t) { go('home'); return; }

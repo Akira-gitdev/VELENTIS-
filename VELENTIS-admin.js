@@ -13,7 +13,7 @@
 
   function rpc(n, b) { return O.req('POST', '/rest/v1/rpc/' + n, b || {}); }
   function nice(e) { return String((e && (e.message || e.body && e.body.message)) || e || 'Something went wrong'); }
-  var el, A = { tab: 'players', q: '', players: [], names: {}, sel: null, d: null, extra: null, act: [], actK: 'trades', reps: [], log: [], msg: '' };
+  var el, A = { tab: 'players', q: '', players: [], names: {}, sel: null, d: null, extra: null, act: [], actK: 'trades', reps: [], posts: null, log: [], msg: '' };
 
   function shell() {
     if (el) return el;
@@ -71,7 +71,7 @@
 
   /* ---------- screens ---------- */
   function tabs() {
-    return '<div class="chips" style="margin:8px 0">' + [['players', 'Players'], ['reports', 'Reports'], ['activity', 'Activity'], ['send', 'Send'], ['log', 'Log']].map(function (t) { return '<button class="tag' + (A.tab === t[0] && !A.sel ? ' on' : '') + '" data-ad="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    return '<div class="chips" style="margin:8px 0">' + [['players', 'Players'], ['reports', 'Reports'], ['posts', 'Posts'], ['activity', 'Activity'], ['send', 'Send'], ['log', 'Log']].map(function (t) { return '<button class="tag' + (A.tab === t[0] && !A.sel ? ' on' : '') + '" data-ad="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
   }
   function render() {
     if (!el || !document.getElementById('admOv')) return;
@@ -87,6 +87,11 @@
       return '<li><button class="card row btn" data-ad="pl" data-v="' + p.id + '"><span class="txt"><div class="nm">' + esc(p.username) + (banned ? ' <span class="pill">banned</span>' : '') + '</div><div class="sub">Lv ' + (p.level || 0) + ' · ' + (p.total_xp || 0) + ' XP · ' + p.gold + ' gold' + (p.last_seen ? ' · seen ' + new Date(p.last_seen).toLocaleDateString() : '') + '</div></span></button></li>';
     }).join('') + '</ul>';
     if (A.tab === 'reports') return A.reps === null ? '<p class="note">Loading...</p>' : (A.reps.length ? '<ul class="list">' + A.reps.map(function (r) { return '<li class="card pad"><div class="nm"><b>' + esc(nm(r.reporter)) + '</b> reported <b>' + esc(nm(r.target)) + '</b> <span class="pill">' + r.status + '</span></div><div>' + esc(r.reason) + '</div><div class="chips" style="margin-top:6px"><button class="btn2" data-ad="pl" data-v="' + r.target + '">Open player</button>' + (r.status === 'open' ? '<button class="btn2" data-ad="repdone" data-v="' + r.id + '">Close</button>' : '') + '</div></li>'; }).join('') + '</ul>' : '<p class="note">No reports.</p>');
+    if (A.tab === 'posts') return A.posts === null ? '<p class="note">Loading...</p>' : (A.posts.length ? '<p class="note">These posts were reported and are hidden from everyone until you decide.</p><ul class="list">' + A.posts.map(function (p) {
+      return '<li class="card pad" style="word-break:break-word"><div class="nm"><b>' + esc(p.name) + '</b> <span class="note">' + esc(p.kind) + '</span></div><div>' + esc(p.caption || '') + '</div>' + (p.pic ? '<img src="' + p.pic + '" alt="" style="width:100%;max-height:300px;object-fit:cover;border-radius:10px;margin-top:6px">' : '') +
+        (p.reports || []).map(function (r) { return '<div class="note"><b>' + esc(nm(r.reporter)) + '</b>: ' + esc(r.reason) + '</div>'; }).join('') +
+        '<div class="chips" style="margin-top:8px"><button class="btn2 main" data-ad="prel" data-v="' + p.id + '">Allow it</button><button class="btn2 warn" data-ad="prem" data-v="' + p.id + '">Remove it</button><button class="btn2" data-ad="pl" data-v="' + p.author + '">Open player</button></div></li>';
+    }).join('') + '</ul>' : '<p class="note">No reported posts.</p>');
     if (A.tab === 'activity') {
       var c = '<div class="chips">' + ['trades', 'duels', 'gifts', 'dungeons'].map(function (k) { return '<button class="tag' + (A.actK === k ? ' on' : '') + '" data-ad="act" data-v="' + k + '">' + k + '</button>'; }).join('') + '</div>';
       if (A.act === null) return c + '<p class="note">Loading...</p>';
@@ -130,8 +135,9 @@
     var t = e.target.closest('[data-ad]'); if (!t || !el || !el.contains(t)) return;
     var a = t.getAttribute('data-ad'), v = t.getAttribute('data-v'), who = A.sel && A.d && A.d.profile ? A.d.profile.username : '';
     if (a === 'close') close();
-    else if (a === 'tab') { A.tab = v; A.msg = ''; if (v === 'players') loadPlayers(); else if (v === 'reports') { A.reps = null; render(); rpc('admin_reports').then(function (r) { A.reps = r || []; render(); }, fail); } else if (v === 'activity') loadAct(A.actK); else if (v === 'log') { A.log = null; render(); rpc('admin_activity', { k: 'log' }).then(function (r) { A.log = r || []; render(); }, fail); } else render(); }
+    else if (a === 'tab') { A.tab = v; A.msg = ''; if (v === 'players') loadPlayers(); else if (v === 'reports') { A.reps = null; render(); rpc('admin_reports').then(function (r) { A.reps = r || []; render(); }, fail); } else if (v === 'posts') { A.posts = null; render(); rpc('admin_feed_frozen').then(function (r) { A.posts = r || []; render(); }, fail); } else if (v === 'activity') loadAct(A.actK); else if (v === 'log') { A.log = null; render(); rpc('admin_activity', { k: 'log' }).then(function (r) { A.log = r || []; render(); }, fail); } else render(); }
     else if (a === 'pl') { loadPlayer(v); }
+    else if (a === 'prel' || a === 'prem') ask(a === 'prel' ? 'Allow this post' : 'Remove this post', a === 'prel' ? 'Friends can see it again.' : 'The post and its picture are deleted for good. Phones are told to delete their copy.', function () { rpc('admin_feed_resolve', { pid: v, act: a === 'prel' ? 'release' : 'remove' }).then(function () { A.posts = null; render(); return rpc('admin_feed_frozen'); }).then(function (r) { A.posts = r || []; say(a === 'prel' ? 'Allowed.' : 'Removed.'); }, fail); });
     else if (a === 'back') { A.sel = null; A.d = null; A.msg = ''; render(); }
     else if (a === 'act') loadAct(v);
     else if (a === 'repdone') rpc('admin_report_close', { rid: +v }).then(function () { A.reps = null; render(); return rpc('admin_reports'); }).then(function (r) { A.reps = r || []; render(); }, fail);
