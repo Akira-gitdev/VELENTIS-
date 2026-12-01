@@ -51,7 +51,7 @@
     document.body.appendChild(m);
     document.getElementById('admNo').onclick = function () { m.remove(); };
     document.getElementById('admYes').onclick = function () { m.remove(); fn(); };
-    if (V.aru && V.aru.advise) V.aru.advise(title, text).then(function (t) { var a = document.getElementById('admAru'); if (a && t) a.textContent = 'Aru: ' + t; }, function () {});
+    var adv = V.dilly || V.aru; if (adv && adv.advise) adv.advise(title, text).then(function (t) { var a = document.getElementById('admAru'); if (a && t) a.textContent = 'Dilly says: ' + t; }, function () {});
   }
   function say(t) { A.msg = t; render(); }
   function fail(e) { say(nice(e)); }

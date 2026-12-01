@@ -17,7 +17,42 @@
     return O.plain(e);
   }
   function when(t) { var d = new Date(t), now = new Date(); return (d.toDateString() === now.toDateString() ? '' : (d.getDate() + '/' + (d.getMonth() + 1) + ' ')) + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  var RX = { like: '\ud83d\udc4d', love: '\u2764\ufe0f', haha: '\ud83d\ude02', wow: '\ud83d\ude2e', sad: '\ud83d\ude22' };
+  function mutes() { try { return JSON.parse(localStorage.getItem('velentis.mute') || '[]'); } catch (e) { return []; } }
+  function bubblesDM(list) {
+    if (!list.length) return '<p class="note">No messages yet. Say hello.</p>';
+    var me = ses().id;
+    return list.map(function (m) {
+      var mine = m.sender === me, sel = T.sel === m.id, q = '', rx = (T.rx || []).filter(function (r) { return r.msg_id === m.id; });
+      if (m.reply_to) { var o = list.filter(function (z) { return z.id === m.reply_to; })[0]; q = '<div class="note" style="border-left:3px solid currentColor;padding-left:6px;margin-bottom:4px;opacity:.8">' + esc(o ? (o.deleted ? 'Message deleted' : (o.body === '[photo]' ? 'Photo' : o.body).slice(0, 60)) : 'Earlier message') + '</div>'; }
+      var body = m.deleted ? 'Message deleted' : (m.has_pic && m.body === '[photo]' ? '' : esc(m.body));
+      var pic = !m.deleted && m.has_pic ? (T.pics && T.pics[m.id] ? '<img src="' + T.pics[m.id] + '" alt="" style="width:100%;max-width:260px;border-radius:10px;display:block;margin:4px 0">' : (T.pics && T.pics[m.id] === false ? '<div class="note">The photo is no longer online.</div>' : '<button class="btn2" data-act="sc-pic" data-id="' + m.id + '" style="margin:4px 0">Tap to see photo</button>')) : '';
+      var counts = {}; rx.forEach(function (r) { counts[r.emoji] = (counts[r.emoji] || 0) + 1; });
+      var rxh = rx.length ? '<div style="margin-top:3px">' + Object.keys(counts).map(function (k) { return '<span class="pill">' + RX[k] + (counts[k] > 1 ? ' ' + counts[k] : '') + '</span>'; }).join(' ') + '</div>' : '';
+      var act = sel && !m.deleted ? '<div class="chips" style="margin-top:6px"><button class="tag" data-act="sc-reply" data-id="' + m.id + '">Reply</button>' + Object.keys(RX).map(function (k) { return '<button class="tag" data-act="sc-rx" data-id="' + m.id + '" data-k="' + k + '">' + RX[k] + '</button>'; }).join('') + (mine ? '<button class="tag" data-act="sc-rdel" data-id="' + m.id + '">' + (T.dpend === m.id ? 'Tap again to delete for everyone' : 'Delete') + '</button>' : '') + '</div>' : '';
+      return '<div class="msg ' + (mine ? 'you' : 'ai') + '" data-act="sc-msg" data-id="' + m.id + '"' + (m.deleted ? ' style="opacity:.65;font-style:italic"' : '') + '>' + q + body + pic + '<div class="note" style="text-align:right;margin-top:2px;opacity:.7">' + when(m.created_at) + (mine && typeof m.read === 'boolean' && !m.deleted ? (m.read ? ' \u2713\u2713' : ' \u2713') : '') + '</div>' + rxh + act + '</div>';
+    }).join('');
+  }
+  function shrinkPic(file) {
+    return new Promise(function (ok2, no) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onerror = function () { URL.revokeObjectURL(url); no(new Error('That file is not a picture.')); };
+      im.onload = function () {
+        var k = Math.min(1, 640 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        var q = 0.7, d = c.toDataURL('image/jpeg', q); while (d.length > 150000 && q > 0.3) { q -= 0.1; d = c.toDataURL('image/jpeg', q); } ok2(d);
+      };
+      im.src = url;
+    });
+  }
+  function composeDM() {
+    var rp = T.reply ? (T.msgs.filter(function (z) { return z.id === T.reply; })[0] || {}) : null;
+    return (rp ? '<div class="note" style="display:flex;justify-content:space-between;gap:8px;padding:0 4px">Replying to: ' + esc((rp.body === '[photo]' ? 'Photo' : rp.body || '').slice(0, 50)) + '<button class="tag" data-act="sc-noreply">x</button></div>' : '') +
+      (T.pic ? '<div class="note" style="display:flex;justify-content:space-between;gap:8px;padding:0 4px">Photo ready<button class="tag" data-act="sc-nopic">x</button></div>' : '') +
+      '<form class="form chatbox" id="scForm" novalidate><label class="btn2" style="cursor:pointer;display:flex;align-items:center;padding:0 12px;width:auto" aria-label="Add photo">Photo<input type="file" accept="image/*" id="scFile" hidden></label><input class="field" id="scFormIn" maxlength="500" placeholder="Message ' + esc(name(T.id)) + '" aria-label="Message" autocomplete="off"><button class="add" type="submit">Send</button></form>';
+  }
   function bubbles(list, who) {
+    if (!who) return bubblesDM(list);
     if (!list.length) return '<p class="note">No messages yet. Say hello.</p>';
     return list.map(function (m) {
       var mine = m.sender === ses().id;
@@ -115,17 +150,21 @@
     } else if (T.panel === 'block') {
       pan = '<div class="card pad"><div class="note">Blocking removes ' + esc(name(T.id)) + ' from your friends and ends the chat and any bond.</div><button class="btn2 warn" data-act="sc-blockyes" style="margin-top:8px">Yes, block</button></div>';
     }
-    el.innerHTML = bar('data-act="go" data-to="chats"', name(T.id)) + '<div class="note" id="scTyp" style="padding:0 4px">' + (p ? dot(p) : '') + esc(seenTxt(p)) + '</div><div class="chips" style="margin:6px 0"><button class="tag" data-act="sc-panel" data-id="bond">' + (bd ? esc(bondTxt(bd)) : 'Bond') + '</button><button class="tag" data-act="sc-panel" data-id="report">Report</button><button class="tag" data-act="sc-panel" data-id="block">Block</button></div>' + pan + '<div class="msgs" id="scList">' + bubbles(T.msgs) + '</div>' + compose('scForm', 'Message ' + esc(name(T.id)));
+    el.innerHTML = bar('data-act="go" data-to="chats"', name(T.id)) + '<div class="note" id="scTyp" style="padding:0 4px">' + (p ? dot(p) : '') + esc(seenTxt(p)) + '</div><div class="chips" style="margin:6px 0"><button class="tag" data-act="sc-panel" data-id="bond">' + (bd ? esc(bondTxt(bd)) : 'Bond') + '</button><button class="tag" data-act="sc-panel" data-id="report">Report</button><button class="tag" data-act="sc-panel" data-id="block">Block</button><button class="tag" data-act="sc-mute">' + (mutes().indexOf(T.id) >= 0 ? 'Unmute' : 'Mute') + '</button></div>' + pan + '<div class="msgs" id="scList">' + bubbles(T.msgs) + '</div>' + composeDM();
     keep(el);
   }
   V.registerView('chat', function () { renderThread(); });
   function pullThread() {
     if (!ok() || !T.id) return Promise.resolve();
-    var me = ses().id, other = T.id;
-    return O.req('GET', '/rest/v1/direct_messages?select=id,sender,recipient,body,created_at,read&or=(and(sender.eq.' + me + ',recipient.eq.' + other + '),and(sender.eq.' + other + ',recipient.eq.' + me + '))&order=created_at.asc&limit=100').then(function (rows) {
-      var sig = function (a) { return (a || []).map(function (m) { return m.id + (m.read ? 'r' : ''); }).join(','); };
-      var changed = sig(rows) !== sig(T.msgs);
-      T.msgs = rows || [];
+    var me = ses().id, other = T.id, rows0;
+    return O.req('GET', '/rest/v1/direct_messages?select=id,sender,recipient,body,created_at,read,reply_to,has_pic,deleted&or=(and(sender.eq.' + me + ',recipient.eq.' + other + '),and(sender.eq.' + other + ',recipient.eq.' + me + '))&order=created_at.asc&limit=100').then(function (rows) {
+      rows0 = rows || [];
+      var ids = rows0.map(function (m) { return m.id; });
+      return ids.length ? O.req('GET', '/rest/v1/dm_reactions?select=msg_id,user_id,emoji&msg_id=in.(' + ids.join(',') + ')').catch(function () { return []; }) : [];
+    }).then(function (rx) {
+      var rows = rows0, sig = function (a, r) { return (a || []).map(function (m) { return m.id + (m.read ? 'r' : '') + (m.deleted ? 'd' : ''); }).join(',') + '|' + (r || []).map(function (x) { return x.msg_id + x.emoji + x.user_id.slice(0, 2); }).join(','); };
+      var changed = sig(rows, rx) !== sig(T.msgs, T.rx);
+      T.msgs = rows; T.rx = rx || [];
       if (changed && V.view() === 'chat') { var inp = $('scFormIn'), v = inp ? inp.value : ''; renderThread(); if ($('scFormIn')) $('scFormIn').value = v; }
       O.req('GET', '/rest/v1/typing?select=at&from_user=eq.' + other + '&to_user=eq.' + me).then(function (r) { var el = $('scTyp'), p = S.prof[other]; if (el && V.view() === 'chat' && T.id === other) { var on = r && r[0] && Date.now() - new Date(r[0].at).getTime() < 6000; el.innerHTML = on ? '<b>typing...</b>' : (p ? dot(p) : '') + esc(seenTxt(p)); } }, function () {});
       return O.req('PATCH', '/rest/v1/direct_messages?recipient=eq.' + me + '&sender=eq.' + other + '&read=eq.false', { read: true }, { 'Prefer': 'return=minimal' });
@@ -215,7 +254,15 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-act]'); if (!t || t.disabled) return;
     var a = t.getAttribute('data-act'), id = t.getAttribute('data-id');
-    if (a === 'sc-open') { T = { id: id, msgs: [], busy: false, panel: null, pend: false }; V.go('chat'); pullThread(); }
+    if (a === 'sc-open') { T = { id: id, msgs: [], busy: false, panel: null, pend: false, rx: [], pics: {}, sel: null, reply: null, pic: null }; V.go('chat'); pullThread(); }
+    else if (a === 'sc-msg') { if (window.getSelection && String(window.getSelection())) return; T.sel = T.sel === +id ? null : +id; T.dpend = null; var inp0 = $('scFormIn'), v0 = inp0 ? inp0.value : ''; renderThread(); if ($('scFormIn')) $('scFormIn').value = v0; }
+    else if (a === 'sc-reply') { T.reply = +id; T.sel = null; var i1 = $('scFormIn'), v1 = i1 ? i1.value : ''; renderThread(); if ($('scFormIn')) { $('scFormIn').value = v1; $('scFormIn').focus(); } }
+    else if (a === 'sc-noreply') { T.reply = null; var i2 = $('scFormIn'), v2 = i2 ? i2.value : ''; renderThread(); if ($('scFormIn')) $('scFormIn').value = v2; }
+    else if (a === 'sc-nopic') { T.pic = null; var i3 = $('scFormIn'), v3 = i3 ? i3.value : ''; renderThread(); if ($('scFormIn')) $('scFormIn').value = v3; }
+    else if (a === 'sc-rx') { O.req('POST', '/rest/v1/rpc/dm_react', { mid: +id, e: t.getAttribute('data-k') }).then(function () { T.sel = null; return pullThread(); }, function (er) { V.toast(nice(er)); }); }
+    else if (a === 'sc-rdel') { if (T.dpend !== +id) { T.dpend = +id; renderThread(); return; } O.req('POST', '/rest/v1/rpc/dm_delete', { mid: +id }).then(function () { T.sel = null; T.dpend = null; return pullThread(); }, function (er) { V.toast(nice(er)); }); }
+    else if (a === 'sc-pic') { t.disabled = true; t.textContent = 'Loading...'; O.req('GET', '/rest/v1/direct_messages?select=pic&id=eq.' + id).then(function (r) { T.pics[id] = (r && r[0] && r[0].pic) || false; renderThread(); }, function () { T.pics[id] = false; renderThread(); }); }
+    else if (a === 'sc-mute') { var mm = mutes(), ix = mm.indexOf(T.id); if (ix >= 0) mm.splice(ix, 1); else mm.push(T.id); try { localStorage.setItem('velentis.mute', JSON.stringify(mm)); } catch (x) {} renderThread(); badge(); }
     else if (a === 'sc-panel') { T.panel = T.panel === id ? null : id; T.pend = false; renderThread(); }
     else if (a === 'sb-ask') { O.req('POST', '/rest/v1/rpc/bond_request', { other: T.id, k: id }).then(loadBonds).then(function () { T.panel = 'bond'; renderThread(); }, function (er) { T.panel = null; renderThread(); V.toast(nice(er)); }); }
     else if (a === 'sb-yes') { O.req('POST', '/rest/v1/rpc/bond_accept', { other: id }).then(loadBonds).then(function () { if (V.view() === 'chats') renderChats(); V.toast('Bond made'); }, function (er) { V.toast(nice(er)); }); }
@@ -244,8 +291,9 @@
   document.addEventListener('submit', function (e) {
     var f = e.target.id;
     if (f === 'scForm') {
-      e.preventDefault(); var v = $('scFormIn').value.trim(); if (!v || T.busy) return; T.busy = true;
-      O.req('POST', '/rest/v1/direct_messages', { sender: ses().id, recipient: T.id, body: v }, { 'Prefer': 'return=minimal' }).then(function () { $('scFormIn').value = ''; return pullThread(); }, function (er) { S.msg = nice(er); }).then(function () { T.busy = false; if (S.msg && V.view() === 'chat') { var l = $('scList'); if (l) l.insertAdjacentHTML('beforeend', '<div class="msg err">' + esc(S.msg) + '</div>'); S.msg = ''; } });
+      e.preventDefault(); var v = $('scFormIn').value.trim(); if ((!v && !T.pic) || T.busy) return; T.busy = true;
+      var row = { sender: ses().id, recipient: T.id, body: v || '[photo]' }; if (T.reply) row.reply_to = T.reply; if (T.pic) row.pic = T.pic;
+      O.req('POST', '/rest/v1/direct_messages', row, { 'Prefer': 'return=minimal' }).then(function () { T.reply = null; T.pic = null; T.sel = null; return pullThread(); }, function (er) { S.msg = nice(er); }).then(function () { T.busy = false; if (V.view() === 'chat') { var l = $('scList'); if (S.msg && l) l.insertAdjacentHTML('beforeend', '<div class="msg err">' + esc(S.msg) + '</div>'); S.msg = ''; renderThread(); } });
     } else if (f === 'scRep') {
       e.preventDefault(); var rr = $('scRepIn').value.trim(); if (!rr) return;
       O.req('POST', '/rest/v1/reports', { reporter: ses().id, target: T.id, reason: rr }, { 'Prefer': 'return=minimal' }).then(function () { T.panel = null; renderThread(); V.toast('Report sent. Thank you.'); }, function (er) { V.toast(nice(er)); });
@@ -268,6 +316,22 @@
     if (V.view() === 'chat') pullThread(); else if (V.view() === 'guild') pullGuild();
   }, 6000);
 
+  document.addEventListener('change', function (e) {
+    if (e.target.id !== 'scFile') return;
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    shrinkPic(f).then(function (d) { T.pic = d; var i = $('scFormIn'), v = i ? i.value : ''; renderThread(); if ($('scFormIn')) $('scFormIn').value = v; }, function (er) { V.toast(nice(er)); });
+  });
+  /* red number on the Messages button: unread chats (not muted) and bond requests waiting for you */
+  function badge() {
+    var b = document.getElementById('n-messages'); if (!b) return;
+    var mm = mutes(), n = 0, me = ok() ? ses().id : '';
+    Object.keys(S.unread || {}).forEach(function (k) { if (mm.indexOf(k) < 0) n += S.unread[k]; });
+    Object.keys(S.bonds || {}).forEach(function (k) { var x = S.bonds[k]; if (x.status === 'pending' && x.requested_by !== me) n++; });
+    var el = b.querySelector('.nbadge');
+    if (!n) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('span'); el.className = 'nbadge'; b.appendChild(el); }
+    el.textContent = n > 99 ? '99+' : String(n);
+  }
   /* typing: tell the friend while you type */
   var lastTyp = 0;
   document.addEventListener('input', function (e) {
@@ -309,6 +373,7 @@
       if (r.banned_until && new Date(r.banned_until) > new Date()) { banScreen(r); return; }
       var b = $('banBox'); if (b) b.remove();
       if (pingN++ % 5 === 0) { claim(); news(); }
+      Promise.all([loadUnread(), loadBonds()]).then(badge);
     }).catch(function () {});
   }
   setInterval(ping, 60000); setTimeout(ping, 4000);
@@ -320,5 +385,5 @@
     if (/invit/.test(q)) out.push({ icon: 'bell', title: 'Invites', sub: 'Guild and friend invites', to: 'invites' });
     return out;
   });
-  V.social = { unread: function () { return Object.keys(S.unread).reduce(function (n, k) { return n + S.unread[k]; }, 0); }, refresh: function () { return Promise.all([loadBase(), loadUnread(), loadInvites(), loadGuilds()]); }, ping: ping };
+  V.social = { unread: function () { return Object.keys(S.unread).reduce(function (n, k) { return n + S.unread[k]; }, 0); }, refresh: function () { return Promise.all([loadBase(), loadUnread(), loadInvites(), loadGuilds()]); }, ping: ping, badge: badge };
 })();
