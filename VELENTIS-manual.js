@@ -29,6 +29,8 @@
       ['Your AI key and privacy', 'Your key is only used to talk to the AI service. If you are logged in, a private copy is saved in your account so a new phone gets it back. You can turn that off in Vel settings.']
     ]],
     ['learn', 'Learn', [
+      ['Invite friends', 'Open Invite friends to see your 6-letter code and share it. A new player (first 7 days) types it in the same screen. You both get 20 crystals and become friends. One code works for up to 10 friends.'],
+      ['Guild quest', 'Open your guild and tap Quest. The whole guild works toward a weekly XP goal (it grows with the guild, minimum 400). When it is reached, every member can claim 15 crystals once per week. It resets every Monday.'],
       ['Daily reward', 'Open the app each day and press Claim in Daily reward. Crystals go up through the week and day 7 also gives a Streak chest. Miss a day and the streak starts over.'],
       ['Feed', 'See what your friends did. After a dungeon, a run or a recipe, a post appears ready for you: add a picture, change the words, then tap Post, or Skip. Only friends can see it. Pictures stay online for 5 days. If you opened one, your phone keeps its own copy once it is 4 days old, unless it was reported. You can like, comment, report or delete. A reported post is hidden from everyone until the owner checks it.'],
       ['Status check', 'One screen that tests your internet, server, backup, map, location, compass and voice, and says in plain words what to fix. Open it from More. Green is fine, yellow is a suggestion, red needs fixing. If two copies of your data exist, Account and sync now offers Merge both, which keeps everything from this phone and the online copy.'],

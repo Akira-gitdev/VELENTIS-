@@ -197,9 +197,14 @@
     var g = G.g, wk = 0, tot = 0;
     G.members.forEach(function (m) { var p = S.prof[m.user_id]; if (p) { wk += p.week_xp || 0; tot += p.total_xp || 0; } });
     var head = '<div class="card pad"><div class="eyebrow">' + esc(g.motto || 'Guild') + '</div><div style="font-family:var(--serif);font-weight:700;font-size:20px;margin:4px 0">' + esc(g.name) + '</div><div class="note">' + G.members.length + ' member' + (G.members.length === 1 ? '' : 's') + ' · ' + wk + ' XP together this week</div></div>';
-    var tabs = '<div class="chips">' + [['chat', 'Chat'], ['members', 'Members'], ['invite', 'Invite']].map(function (t) { return '<button class="tag' + (G.tab === t[0] ? ' on' : '') + '" data-act="sg-tab" data-id="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    var tabs = '<div class="chips">' + [['chat', 'Chat'], ['quest', 'Quest'], ['members', 'Members'], ['invite', 'Invite']].map(function (t) { return '<button class="tag' + (G.tab === t[0] ? ' on' : '') + '" data-act="sg-tab" data-id="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
     var body;
     if (G.tab === 'chat') body = '<div class="msgs" id="sgList">' + bubbles(G.msgs, name) + '</div>' + compose('sgForm', 'Message the guild');
+    else if (G.tab === 'quest') {
+      var q = G.q;
+      body = !q ? '<p class="note">Loading...</p>' : '<div class="card pad"><div class="eyebrow">This week\u2019s guild quest</div><div style="font-family:var(--serif);font-weight:700;font-size:20px;margin:4px 0">Earn ' + q.target + ' XP together</div>' + '<div style="height:12px;border-radius:6px;background:rgba(128,128,128,.25);overflow:hidden"><div style="height:100%;width:' + Math.min(100, Math.round(100 * q.xp / q.target)) + '%;background:var(--accent,#c47a2c)"></div></div>' + '<div class="note" style="margin-top:6px">' + q.xp + ' of ' + q.target + ' XP · ' + q.members + ' member' + (q.members === 1 ? '' : 's') + '</div>' +
+        (q.xp >= q.target ? (q.claimed ? '<div class="note" style="margin-top:8px"><b>You already claimed this week\u2019s reward.</b></div>' : '<button class="btn2 main" data-act="sg-qclaim" style="margin-top:8px">Claim ' + q.reward + ' crystals</button>') : '<div class="note" style="margin-top:8px">Everyone gets ' + q.reward + ' crystals when the goal is reached. The goal grows with the guild and resets every Monday.</div>') + '</div>' + (G.qmsg ? '<div class="note">' + esc(G.qmsg) + '</div>' : '');
+    }
     else if (G.tab === 'members') {
       body = '<ul class="list">' + G.members.slice().sort(function (a, b) { return ((S.prof[b.user_id] || {}).week_xp || 0) - ((S.prof[a.user_id] || {}).week_xp || 0); }).map(function (m, i) {
         var p = S.prof[m.user_id] || { username: 'hidden' };
@@ -216,6 +221,7 @@
     keep(el);
   }
   V.registerView('guild', function () { renderGuild(); });
+  function loadQuest() { G.qmsg = ''; O.req('POST', '/rest/v1/rpc/guild_quest', { gid: G.id }).then(function (r) { G.q = r; if (V.view() === 'guild') renderGuild(); }, function (er) { G.qmsg = nice(er); if (V.view() === 'guild') renderGuild(); }); }
   function pullGuild() {
     if (!ok() || !G.id) return Promise.resolve();
     return Promise.all([
@@ -274,7 +280,8 @@
       G = { id: id, g: (S.guilds || []).filter(function (g) { return g.id === id; })[0], members: [], msgs: [], tab: 'chat', msg: '', pend: false };
       V.go('guild'); Promise.all([loadBase(), pullGuild()]);
     }
-    else if (a === 'sg-tab') { G.tab = id; G.msg = ''; renderGuild(); }
+    else if (a === 'sg-tab') { G.tab = id; G.msg = ''; renderGuild(); if (id === 'quest') loadQuest(); }
+    else if (a === 'sg-qclaim') { O.req('POST', '/rest/v1/rpc/guild_quest_claim', { gid: G.id }).then(function () { G.qmsg = 'Reward on its way!'; loadQuest(); claim(); }, function (er) { G.qmsg = nice(er); renderGuild(); }); }
     else if (a === 'sg-invite') {
       O.req('POST', '/rest/v1/guild_invites', { guild_id: G.id, from_user: ses().id, to_user: id }, { 'Prefer': 'return=minimal' }).then(function () { G.msg = 'Invitation sent to ' + name(id) + '.'; renderGuild(); }, function (er) { G.msg = /duplicate|unique/i.test(String(er.raw)) ? 'They already have an invitation.' : nice(er); renderGuild(); });
     }
@@ -385,5 +392,5 @@
     if (/invit/.test(q)) out.push({ icon: 'bell', title: 'Invites', sub: 'Guild and friend invites', to: 'invites' });
     return out;
   });
-  V.social = { unread: function () { return Object.keys(S.unread).reduce(function (n, k) { return n + S.unread[k]; }, 0); }, refresh: function () { return Promise.all([loadBase(), loadUnread(), loadInvites(), loadGuilds()]); }, ping: ping, badge: badge };
+  V.social = { unread: function () { return Object.keys(S.unread).reduce(function (n, k) { return n + S.unread[k]; }, 0); }, refresh: function () { return Promise.all([loadBase(), loadUnread(), loadInvites(), loadGuilds()]); }, ping: ping, badge: badge, claim: claim };
 })();

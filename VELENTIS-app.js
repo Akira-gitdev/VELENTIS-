@@ -36,6 +36,7 @@
     { k: 'online', n: 'Account and sync', d: 'Log in, back up, use two phones', i: 'cloud' },
     { k: 'friends', n: 'Friends', d: 'Add friends and compare', i: 'users' },
     { k: 'chats', n: 'Chats', d: 'Message your friends', i: 'mail' },
+    { k: 'invite', n: 'Invite friends', d: 'Share your code, both get 20 crystals', i: 'users' },
     { k: 'daily', n: 'Daily reward', d: 'Claim your prize and keep your streak', i: 'award' },
     { k: 'feed', n: 'Feed', d: 'See what your friends did today', i: 'users' },
     { k: 'guilds', n: 'Guilds', d: 'Small groups that cheer each other on', i: 'shield' },
@@ -194,7 +195,7 @@
     ['Learn', ['course', 'quiz', 'facts', 'lib', 'cards', 'gent', 'skills']],
     ['Body', ['move', 'reps', 'run', 'dungeon']],
     ['Daily life', ['daily', 'wardrobe', 'habits', 'plan', 'focus', 'mood', 'notes', 'count', 'spend', 'chef']],
-    ['Together', ['online', 'friends', 'feed', 'board']],
+    ['Together', ['online', 'friends', 'invite', 'feed', 'board']],
     ['More', ['manual', 'status', 'market', 'watch', 'voice']]
   ];
   function renderTools() {
@@ -209,7 +210,7 @@
     $('v-tools').innerHTML = '<div class="topbar"><button class="icon-btn" data-act="go" data-to="home" aria-label="Back">' + ic('back') + '</button><h1>All tools</h1></div>' + html;
   }
 
-  var FILEOF = { daily: 'daily', feed: 'feed', status: 'status', course: 'course', manual: 'manual', market: 'economy', ai: 'ai', story: 'ai', write: 'ai', chef: 'life', spend: 'life', notes: 'life', count: 'life', watch: 'life', voice: 'life', habits: 'habits', cards: 'mind', plan: 'self', focus: 'self', mood: 'self', quiz: 'learn', facts: 'learn', lib: 'learn', gent: 'learn', skills: 'learn', move: 'fit', reps: 'move', run: 'run', online: 'online', friends: 'online', board: 'online', chats: 'social', guilds: 'social', invites: 'social', dungeon: 'dungeon', wardrobe: 'wardrobe', market: 'economy', lang: 'lang' };
+  var FILEOF = { invite: 'invite', daily: 'daily', feed: 'feed', status: 'status', course: 'course', manual: 'manual', market: 'economy', ai: 'ai', story: 'ai', write: 'ai', chef: 'life', spend: 'life', notes: 'life', count: 'life', watch: 'life', voice: 'life', habits: 'habits', cards: 'mind', plan: 'self', focus: 'self', mood: 'self', quiz: 'learn', facts: 'learn', lib: 'learn', gent: 'learn', skills: 'learn', move: 'fit', reps: 'move', run: 'run', online: 'online', friends: 'online', board: 'online', chats: 'social', guilds: 'social', invites: 'social', dungeon: 'dungeon', wardrobe: 'wardrobe', market: 'economy', lang: 'lang' };
   function renderSoon() {
     var t = stub && toolByKey(stub);
     if (!t) { go('home'); return; }
