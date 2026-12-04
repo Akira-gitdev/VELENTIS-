@@ -42,7 +42,7 @@
     }).join('');
     var b = best(sel);
     $('v-move').innerHTML =
-      bar(u.BACK_TOOLS, 'Workout log') +
+      bar(u.BACK_TOOLS, 'Forge') +
       '<div class="metrics"><div class="card pad"><div class="eyebrow">This week</div><div class="big">' + plural(week, 'day') + '</div></div><div class="card pad"><div class="eyebrow">Today</div><div class="big">' + plural(todays.length, 'set') + '</div></div></div>' +
       '<div class="card pad"><div class="bars" role="img" aria-label="Sets in the last 7 days">' + bars + '</div></div>' +
       '<div class="card pad"><div class="eyebrow">Pick an exercise</div><div class="chips" style="margin-top:10px">' + EX.map(function (e) { return '<button class="tag' + (sel === e[0] ? ' on' : '') + '" data-act="mv-ex" data-id="' + esc(e[0]) + '" aria-pressed="' + (sel === e[0]) + '">' + esc(e[0]) + '</button>'; }).join('') + '</div>' +

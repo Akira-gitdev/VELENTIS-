@@ -17,7 +17,7 @@
       var done = s.claimable ? i < s.shown % 7 || (s.shown > 0 && s.shown % 7 === 0 && false) : i < ((s.d.streak - 1) % 7) + 1;
       days += '<div class="card pad" style="text-align:center;padding:10px 4px;' + (i === next ? 'outline:2px solid var(--accent)' : '') + (done ? ';opacity:.6' : '') + '"><div class="note">Day ' + (i + 1) + '</div><b>' + PRIZE[i] + '</b><div class="note">' + (i === 6 ? 'crystals + chest' : 'crystals') + '</div>' + (done ? '<div>' + ic('check') + '</div>' : '') + '</div>';
     }
-    el.innerHTML = bar(u.BACK_TOOLS, 'Daily reward') +
+    el.innerHTML = bar(u.BACK_TOOLS, 'Tribute') +
       '<div class="card hero"><span class="chip">' + ic('award') + '</span><h2>' + (s.claimable ? 'Your reward is ready' : 'Come back tomorrow') + '</h2><p>Streak: ' + s.shown + ' day' + (s.shown === 1 ? '' : 's') + ' · ' + s.d.total + ' claimed in total</p></div>' +
       (msg ? '<div class="card pad"><b>' + esc(msg) + '</b></div>' : '') +
       '<button class="btn2 main" data-act="dy-claim"' + (s.claimable ? '' : ' disabled') + ' style="margin:10px 0">' + (s.claimable ? 'Claim today’s reward' : 'Claimed today') + '</button>' +

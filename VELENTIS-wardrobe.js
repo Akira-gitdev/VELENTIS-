@@ -177,7 +177,7 @@
     var el = $('v-wardrobe'); if (!el) return;
     if (w.draft) { el.innerHTML = renderDraft(); return; }
     ensureInfo();
-    var h = u.bar(u.BACK_TOOLS, 'Wardrobe') + '<div class="chips"><button class="tag' + (w.tab === 'today' ? ' on' : '') + '" data-act="wd-tab" data-v="today">Today</button><button class="tag' + (w.tab === 'closet' ? ' on' : '') + '" data-act="wd-tab" data-v="closet">Closet (' + S.items.length + ')</button></div>';
+    var h = u.bar(u.BACK_TOOLS, 'Maison') + '<div class="chips"><button class="tag' + (w.tab === 'today' ? ' on' : '') + '" data-act="wd-tab" data-v="today">Today</button><button class="tag' + (w.tab === 'closet' ? ' on' : '') + '" data-act="wd-tab" data-v="closet">Closet (' + S.items.length + ')</button></div>';
     if (w.tab === 'today') {
       var wr = todayWorn();
       if (wr) {

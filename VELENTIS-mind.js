@@ -16,7 +16,7 @@
     var rows = FC.decks.map(function (d) {
       return '<button class="card row btn" data-act="fc-open" data-id="' + d.id + '"><span class="chip">' + ic('layers') + '</span><span class="txt"><span class="nm">' + esc(d.name) + '</span><br><span class="sub">' + plural(d.cards.length, 'card') + ' · ' + dueCards(d).length + ' due</span></span>' + ic('chev') + '</button>';
     }).join('');
-    return bar(u.BACK_TOOLS, 'Flashcards') +
+    return bar(u.BACK_TOOLS, 'Codex Cards') +
       (rows ? '<div class="list">' + rows + '</div>' : '<div class="card empty"><h2>Make your first deck</h2><p>A deck is a set of cards, like Biology or Spanish words.</p></div>') +
       '<form class="stack" id="fcDeckForm" novalidate style="gap:6px"><div class="form"><input class="field" id="fcDeckName" maxlength="40" placeholder="New deck name" aria-label="New deck name" autocomplete="off"><button class="add" type="submit">Add</button></div><div class="err" id="fcDeckErr" hidden>Type a deck name first.</div></form>';
   }

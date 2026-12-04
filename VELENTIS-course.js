@@ -262,7 +262,7 @@
   function render() {
     var el = $('v-course'); if (!el) return;
     var P = pack();
-    if (!P) { el.innerHTML = bar(u.BACK_TOOLS, 'Word course') + '<div class="card hero"><span class="chip">' + ic('book') + '</span><h2>No language file found</h2><p>Upload the VELENTIS-course-*.js files to GitHub, rebuild, and install again.</p></div>'; return; }
+    if (!P) { el.innerHTML = bar(u.BACK_TOOLS, 'Lexicon') + '<div class="card hero"><span class="chip">' + ic('book') + '</span><h2>No language file found</h2><p>Upload the VELENTIS-course-*.js files to GitHub, rebuild, and install again.</p></div>'; return; }
     var tabs = [['learn', 'Learn'], ['chart', 'Chart'], ['letters', 'Letters'], ['grammar', 'Grammar'], ['build', 'Build']].filter(function (x) { return x[0] !== 'letters' || (P.letters && P.letters.length); });
     if (tab === 'letters' && !(P.letters && P.letters.length)) tab = 'learn';
     var body;
@@ -271,7 +271,7 @@
       body = '<div class="cs-tabs" role="tablist">' + tabs.map(function (x) { return '<button class="tag' + (tab === x[0] ? ' on' : '') + '" data-act="cs-tab" data-id="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         (tab === 'learn' ? learnTab() : tab === 'chart' ? chartTab() : tab === 'letters' ? lettersTab() : tab === 'grammar' ? grammarTab() : buildTab());
     }
-    el.innerHTML = bar(u.BACK_TOOLS, 'Word course') + (sess ? '' : langChips()) + body;
+    el.innerHTML = bar(u.BACK_TOOLS, 'Lexicon') + (sess ? '' : langChips()) + body;
   }
   V.registerTool('course', function () { sess = null; render(); });
 

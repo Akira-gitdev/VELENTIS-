@@ -123,10 +123,10 @@
 
   /* ---------- Chats: list of friends ---------- */
   function renderChats() {
-    var el = $('v-chats'); if (!ok()) { gate(el, 'Chats', 'mail'); return; }
+    var el = $('v-chats'); if (!ok()) { gate(el, 'Correspondence', 'mail'); return; }
     var list = (S.friends || []).slice().sort(function (a, b) { var x = S.last[a] ? S.last[a].created_at : '', y = S.last[b] ? S.last[b].created_at : ''; return x < y ? 1 : -1; });
     var reqs = Object.keys(S.bonds).filter(function (k) { var b = S.bonds[k]; return b.status === 'pending' && b.requested_by !== ses().id; });
-    el.innerHTML = bar(u.BACK_TOOLS, 'Chats') + reqs.map(function (k) { var b = S.bonds[k]; return '<div class="card pad"><div class="nm"><b>' + esc(name(k)) + '</b> wants to be ' + esc(BK[b.kind][0]) + ' with you.</div><div class="chips" style="margin-top:8px"><button class="btn2 main" data-act="sb-yes" data-id="' + k + '">Accept</button><button class="btn2" data-act="sb-no" data-id="' + k + '">No thanks</button></div></div>'; }).join('') + (S.msg ? '<div class="card pad"><p class="note" style="margin:0">' + esc(S.msg) + '</p></div>' : '') +
+    el.innerHTML = bar(u.BACK_TOOLS, 'Correspondence') + reqs.map(function (k) { var b = S.bonds[k]; return '<div class="card pad"><div class="nm"><b>' + esc(name(k)) + '</b> wants to be ' + esc(BK[b.kind][0]) + ' with you.</div><div class="chips" style="margin-top:8px"><button class="btn2 main" data-act="sb-yes" data-id="' + k + '">Accept</button><button class="btn2" data-act="sb-no" data-id="' + k + '">No thanks</button></div></div>'; }).join('') + (S.msg ? '<div class="card pad"><p class="note" style="margin:0">' + esc(S.msg) + '</p></div>' : '') +
       (list.length ? '<ul class="list">' + list.map(function (id) {
         var p = S.prof[id] || { username: 'friend' }, l = S.last[id], n = S.unread[id] || 0;
         var bd = bondOf(id);
@@ -180,9 +180,9 @@
     }, function (e) { S.guilds = S.guilds || []; S.msg = nice(e); });
   }
   function renderGuilds() {
-    var el = $('v-guilds'); if (!ok()) { gate(el, 'Guilds', 'shield'); return; }
+    var el = $('v-guilds'); if (!ok()) { gate(el, 'Houses', 'shield'); return; }
     var gl = S.guilds || [];
-    el.innerHTML = bar(u.BACK_TOOLS, 'Guilds') + (S.msg ? '<div class="card pad"><p class="note" style="margin:0">' + esc(S.msg) + '</p></div>' : '') +
+    el.innerHTML = bar(u.BACK_TOOLS, 'Houses') + (S.msg ? '<div class="card pad"><p class="note" style="margin:0">' + esc(S.msg) + '</p></div>' : '') +
       (gl.length ? '<ul class="list">' + gl.map(function (g) {
         return '<li><button class="card row btn" data-act="sg-open" data-id="' + g.id + '"><span class="chip">' + ic('shield') + '</span><span class="txt"><div class="nm">' + esc(g.name) + '</span><span class="sub">' + esc(g.motto || (g.role === 'owner' ? 'You lead this guild' : 'Member')) + '</span></span>' + ic('chev') + '</button></li>';
       }).join('') + '</ul>' : '<div class="card hero"><span class="chip">' + ic('shield') + '</span><h2>No guild yet</h2><p>A guild is a small group that cheers each other on. Start one, or join with a code a friend gives you.</p></div>') +
@@ -241,9 +241,9 @@
 
   /* ---------- Invites ---------- */
   function renderInvites() {
-    var el = $('v-invites'); if (!ok()) { gate(el, 'Invites', 'bell'); return; }
+    var el = $('v-invites'); if (!ok()) { gate(el, 'Summons', 'bell'); return; }
     var gi = S.invites || [], fi = S.finv || [];
-    el.innerHTML = bar(u.BACK_TOOLS, 'Invites') + (S.msg ? '<div class="card pad"><p class="note" style="margin:0">' + esc(S.msg) + '</p></div>' : '') +
+    el.innerHTML = bar(u.BACK_TOOLS, 'Summons') + (S.msg ? '<div class="card pad"><p class="note" style="margin:0">' + esc(S.msg) + '</p></div>' : '') +
       '<div class="eyebrow" style="padding:0 4px">Guild invitations</div>' +
       (gi.length ? '<ul class="list">' + gi.map(function (r) {
         return '<li class="card row"><span class="chip">' + ic('shield') + '</span><div class="txt"><div class="nm">' + esc(r.guilds ? r.guilds.name : 'A guild') + '</div><div class="sub">from ' + esc(name(r.from_user)) + '</div></div><button class="add" data-act="si-yes" data-id="' + r.id + '">Join</button><button class="icon-btn" data-act="si-no" data-id="' + r.id + '" aria-label="Decline">' + ic('trash') + '</button></li>';
@@ -387,9 +387,9 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(ping, 500); });
   V.registerSearch(function (q) {
     var out = [];
-    if (/chat|messag|dm/.test(q)) out.push({ icon: 'mail', title: 'Chats', sub: 'Message friends', to: 'chats' });
-    if (/guild|clan|team/.test(q)) out.push({ icon: 'shield', title: 'Guilds', sub: 'Groups with friends', to: 'guilds' });
-    if (/invit/.test(q)) out.push({ icon: 'bell', title: 'Invites', sub: 'Guild and friend invites', to: 'invites' });
+    if (/chat|messag|dm/.test(q)) out.push({ icon: 'mail', title: 'Correspondence', sub: 'Message friends', to: 'chats' });
+    if (/guild|clan|team/.test(q)) out.push({ icon: 'shield', title: 'Houses', sub: 'Groups with friends', to: 'guilds' });
+    if (/invit/.test(q)) out.push({ icon: 'bell', title: 'Summons', sub: 'Guild and friend invites', to: 'invites' });
     return out;
   });
   V.social = { unread: function () { return Object.keys(S.unread).reduce(function (n, k) { return n + S.unread[k]; }, 0); }, refresh: function () { return Promise.all([loadBase(), loadUnread(), loadInvites(), loadGuilds()]); }, ping: ping, badge: badge, claim: claim };

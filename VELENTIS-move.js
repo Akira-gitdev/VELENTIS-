@@ -92,7 +92,7 @@
         '<div class="duo"><button class="btn2" data-act="rp-again">Count again</button><button class="btn2" data-act="go" data-to="move">Workout log</button></div>';
       return;
     }
-    el.innerHTML = bar(u.BACK_TOOLS, 'Rep counter') +
+    el.innerHTML = bar(u.BACK_TOOLS, 'Precision') +
       '<div class="card pad"><div class="eyebrow">Pick a move</div><div class="chips" style="margin-top:10px">' + ORDER.map(function (k) { return '<button class="tag' + (S.kind === k ? ' on' : '') + '" data-act="rp-kind" data-id="' + k + '" aria-pressed="' + (S.kind === k) + '">' + EXS[k].name + '</button>'; }).join('') + '</div>' +
       '<p class="note" style="margin-top:12px">' + esc(EXS[S.kind].tip) + '</p></div>' +
       '<div class="card pad"><div class="eyebrow">Camera</div><div class="chips" style="margin-top:10px"><button class="tag' + (!S.back ? ' on' : '') + '" data-act="rp-cam" data-id="front">Front</button><button class="tag' + (S.back ? ' on' : '') + '" data-act="rp-cam" data-id="back">Back</button></div>' +

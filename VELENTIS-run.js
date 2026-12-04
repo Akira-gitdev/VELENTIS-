@@ -97,7 +97,7 @@
       var p = pend === r.id;
       return '<li class="card row"><div class="txt"><div class="nm">' + km(r.m) + ' km · ' + clock(r.sec) + '</div><div class="sub">' + u.niceDate(r.day) + ' · ' + pace(r.m, r.sec) + ' per km</div></div><button class="icon-btn" data-act="rn-open" data-id="' + r.id + '" aria-label="See route on map">' + ic('map') + '</button><button class="icon-btn' + (p ? ' warn' : '') + '" data-act="rn-del" data-id="' + r.id + '" aria-label="Delete run">' + (p ? 'Delete?' : ic('trash')) + '</button></li>';
     }).join('');
-    el.innerHTML = bar(u.BACK_TOOLS, 'Run tracker') +
+    el.innerHTML = bar(u.BACK_TOOLS, 'Pathfinder') +
       '<div class="metrics"><div class="card pad"><div class="eyebrow">Last 7 days</div><div class="big">' + st.weekKm.toFixed(1) + ' km</div></div><div class="card pad"><div class="eyebrow">All time</div><div class="big">' + st.totalKm.toFixed(1) + ' km</div></div></div>' +
       (msg ? '<p class="note" style="text-align:center">' + esc(msg) + '</p>' : '') +
       '<button class="btn2 main" data-act="rn-start">Start a run or walk</button>' +

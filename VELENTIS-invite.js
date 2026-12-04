@@ -8,8 +8,8 @@
   function nice(e) { var m = String((e && (e.message || (e.body && e.body.message))) || e || 'Something went wrong'); return /function|does not exist/i.test(m) ? 'Invites are not set up yet. Run VELENTIS-supabase-8.sql in Supabase.' : m; }
   function render() {
     var el = $('v-invite'); if (!el) return;
-    if (!ses()) { el.innerHTML = bar(u.BACK_TOOLS, 'Invite friends') + '<div class="card pad"><b>Log in first</b><div class="note">Open Account and sync, then come back.</div></div>'; return; }
-    el.innerHTML = bar(u.BACK_TOOLS, 'Invite friends') +
+    if (!ses()) { el.innerHTML = bar(u.BACK_TOOLS, 'Emissary') + '<div class="card pad"><b>Log in first</b><div class="note">Open Account and sync, then come back.</div></div>'; return; }
+    el.innerHTML = bar(u.BACK_TOOLS, 'Emissary') +
       '<div class="card hero"><span class="chip">' + ic('users') + '</span><h2>Bring a friend</h2><p>You both get 20 crystals, and you become friends right away.</p></div>' +
       (I.msg ? '<div class="card pad"><b>' + esc(I.msg) + '</b></div>' : '') +
       '<div class="card pad" style="margin-top:10px"><div class="eyebrow">Your code</div><div style="font-family:var(--serif);font-weight:700;font-size:30px;letter-spacing:.25em;margin:8px 0">' + (I.code ? esc(I.code) : '...') + '</div>' +

@@ -141,7 +141,7 @@
   /* ---------- screens ---------- */
   function setup() {
     var lg = S.lang || '';
-    return bar(u.BACK_TOOLS, 'Language buddy') +
+    return bar(u.BACK_TOOLS, 'Lingua') +
       '<div class="card pad"><div class="eyebrow">Pick a language</div><div class="chips" style="margin-top:10px">' + LANGS.map(function (l) { return '<button class="tag' + (lg === l[0] ? ' on' : '') + '" data-act="lb-lang" data-id="' + l[0] + '" aria-pressed="' + (lg === l[0]) + '">' + l[0] + '</button>'; }).join('') + '</div></div>' +
       '<div class="card pad"><div class="eyebrow">Your level</div><div class="chips" style="margin-top:10px">' + LEVELS.map(function (l) { return '<button class="tag' + (S.level === l[0] ? ' on' : '') + '" data-act="lb-level" data-id="' + l[0] + '" aria-pressed="' + (S.level === l[0]) + '">' + l[1] + '</button>'; }).join('') + '</div><p class="note" style="margin-top:8px">' + esc(LEVELS.filter(function (l) { return l[0] === S.level; })[0][2]) + '</p></div>' +
       '<div class="card pad"><div class="eyebrow">Why are you learning it? (optional)</div><div class="chips" style="margin-top:10px">' + GOALS.map(function (g) { return '<button class="tag' + (S.goal === g ? ' on' : '') + '" data-act="lb-goal" data-id="' + g + '" aria-pressed="' + (S.goal === g) + '">' + g + '</button>'; }).join('') + '</div></div>' +
@@ -214,13 +214,13 @@
   }
   function render() {
     var el = $('v-lang'); if (!el) return;
-    if (!AI.hasKey()) { el.innerHTML = bar(u.BACK_TOOLS, 'Language buddy') + '<div class="card hero"><span class="chip">' + ic('spark') + '</span><h2>Add your free key</h2><p>Vel runs on a free AI key that you paste once. It takes about two minutes and stays on this phone.</p></div><button class="btn2 main" data-act="go" data-to="aikey">Set it up</button>'; return; }
+    if (!AI.hasKey()) { el.innerHTML = bar(u.BACK_TOOLS, 'Lingua') + '<div class="card hero"><span class="chip">' + ic('spark') + '</span><h2>Add your free key</h2><p>Vel runs on a free AI key that you paste once. It takes about two minutes and stays on this phone.</p></div><button class="btn2 main" data-act="go" data-to="aikey">Set it up</button>'; return; }
     if (!S.ready || tab === 'setup') { el.innerHTML = setup(); return; }
     var t = today(), done = S.days[t] | 0, goal = S.goalN, pct = Math.min(100, Math.round(done / goal * 100)), sk = streak();
     var extra = '<button class="icon-btn" style="margin-left:auto" data-act="lb-tab" data-id="setup" aria-label="Settings">' + ic('settings') + '</button>';
     var head = '<div class="card pad" style="padding:10px 14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + esc(S.lang) + '</b><span class="sub">' + (sk ? sk + ' day streak · ' : '') + 'Today ' + done + ' of ' + goal + '</span></div><div style="height:6px;border-radius:4px;background:var(--card-line);margin-top:8px;overflow:hidden"><div style="width:' + pct + '%;height:100%;background:var(--accent)"></div></div></div>';
     var tabs = '<div class="chips" style="margin:10px 0" role="tablist">' + [['chat', 'Chat'], ['words', 'Words' + (due().length ? ' (' + due().length + ')' : '')]].map(function (x) { return '<button class="tag' + (tab === x[0] ? ' on' : '') + '" data-act="lb-tab" data-id="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
-    el.innerHTML = bar(u.BACK_TOOLS, 'Language buddy', extra) + head + tabs + (tab === 'words' ? wordsTab() : chatTab());
+    el.innerHTML = bar(u.BACK_TOOLS, 'Lingua', extra) + head + tabs + (tab === 'words' ? wordsTab() : chatTab());
     if (tab === 'chat') { var l = $('lbList'); if (l && l.lastElementChild) l.lastElementChild.scrollIntoView({ block: 'end' }); }
   }
   V.registerTool('lang', function () { tab = 'chat'; render(); });

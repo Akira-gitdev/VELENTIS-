@@ -71,7 +71,7 @@
     var good = R ? R.filter(function (x) { return x.st === 'ok'; }).length : 0, bad = R ? R.filter(function (x) { return x.st === 'bad'; }).length : 0, warn = R ? R.filter(function (x) { return x.st === 'warn'; }).length : 0;
     var head = running ? 'Checking...' : !R ? 'Press the button to check everything' : bad ? bad + ' thing' + (bad === 1 ? '' : 's') + ' to fix' : warn ? 'Working, with ' + warn + ' suggestion' + (warn === 1 ? '' : 's') : 'Everything works';
     var dot = { ok: '#3bb273', warn: '#e0a030', bad: '#d9534f' };
-    el.innerHTML = bar(u.BACK_TOOLS, 'Status check') +
+    el.innerHTML = bar(u.BACK_TOOLS, 'Diagnostics') +
       '<div class="card hero"><span class="chip">' + ic('check') + '</span><h2>' + head + '</h2>' + (R && !running ? '<p>' + good + ' of ' + R.length + ' are green.</p>' : '') + '</div>' +
       '<button class="btn2 main" data-act="st-run"' + (running ? ' disabled' : '') + '>' + (running ? 'Checking...' : R ? 'Check again' : 'Check everything') + '</button>' +
       (R ? '<ul class="list" style="margin-top:12px">' + R.map(function (x) {

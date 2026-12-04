@@ -30,7 +30,7 @@
       var b = QS.best[c];
       return '<button class="card row btn" data-act="qz-cat" data-id="' + c + '"><span class="chip">' + ic('help') + '</span><span class="txt"><span class="nm">' + c + '</span><br><span class="sub">' + (b != null ? 'Best: ' + b + ' of 8' : '8 questions') + '</span></span>' + ic('chev') + '</button>';
     }).join('');
-    return bar(u.BACK_TOOLS, 'Quiz game') +
+    return bar(u.BACK_TOOLS, 'The Trials') +
       '<div class="list">' + cats + '</div>' +
       '<div class="card pad"><div class="eyebrow">Quiz on any topic</div>' +
       (askVel() ? '<form class="form" id="qzAsk" novalidate style="margin-top:10px"><input class="field" id="qzTopic" maxlength="60" placeholder="Like volcanoes or cricket" aria-label="Quiz topic" autocomplete="off"><button class="add" type="submit">Go</button></form>' + (qz.msg ? '<p class="note" style="margin-top:8px">' + esc(qz.msg) + '</p>' : '')
@@ -79,7 +79,7 @@
     var i = ft.order[ft.pos % ft.order.length], f = D.facts[i], answered = ft.pick !== null;
     var correct = answered && ((ft.pick === 'fact') === f[1]);
     $('v-facts').innerHTML =
-      bar(u.BACK_TOOLS, 'Myths and facts') +
+      bar(u.BACK_TOOLS, 'Veritas') +
       '<div class="card pad"><div class="eyebrow">Myth or fact?</div><div class="qtext" style="margin-top:10px">' + esc(f[0]) + '</div></div>' +
       (answered ? '<div class="card pad ' + (correct ? 'okc' : '') + '"><div class="eyebrow">' + (correct ? 'You got it' : 'Not quite') + ' · it is a ' + (f[1] ? 'fact' : 'myth') + '</div><p style="margin:6px 0 0">' + esc(f[2]) + '</p></div><button class="btn2 main" data-act="ft-next">Next</button>'
         : '<div class="duo"><button class="btn2" data-act="ft-pick" data-id="myth">Myth</button><button class="btn2 main" data-act="ft-pick" data-id="fact">Fact</button></div>') +
@@ -107,7 +107,7 @@
       return '<button class="card row btn" data-act="lb-open" data-id="' + x[0] + '"><span class="chip">' + ic(LS.read[x[0]] ? 'tick' : 'book') + '</span><span class="txt"><span class="nm">' + esc(x[2]) + '</span><br><span class="sub">' + esc(x[1]) + '</span></span>' + ic('chev') + '</button>';
     }).join('');
     $('v-lib').innerHTML =
-      bar(u.BACK_TOOLS, 'Knowledge library') +
+      bar(u.BACK_TOOLS, 'The Athenaeum') +
       '<div class="chips">' + TOPICS.map(function (t) { return '<button class="tag' + (lb.topic === t ? ' on' : '') + '" data-act="lb-topic" data-id="' + t + '" aria-pressed="' + (lb.topic === t) + '">' + t + '</button>'; }).join('') + '</div>' +
       '<div class="list">' + rows + '</div>' +
       '<div class="card pad"><div class="eyebrow">Ask Vel to explain anything</div>' +
@@ -165,8 +165,8 @@
       render();
     });
   }
-  makeAcademy({ p: 'gn', view: 'gent', key: 'gent', event: 'gent.lesson', title: 'Gentleman academy', lessons: D.gent, blurb: 'Short lessons on presence, manners and staying calm. Read, try one thing today, and answer the check.' });
-  makeAcademy({ p: 'sk', view: 'skills', key: 'skills', event: 'skills.lesson', title: 'Life skills academy', lessons: D.skills, blurb: 'Money, sleep, work and safety basics that nobody teaches in a hurry.' });
+  makeAcademy({ p: 'gn', view: 'gent', key: 'gent', event: 'gent.lesson', title: 'The Gentry', lessons: D.gent, blurb: 'Short lessons on presence, manners and staying calm. Read, try one thing today, and answer the check.' });
+  makeAcademy({ p: 'sk', view: 'skills', key: 'skills', event: 'skills.lesson', title: 'Sovereign Skills', lessons: D.skills, blurb: 'Money, sleep, work and safety basics that nobody teaches in a hurry.' });
 
   /* ================= clicks and forms ================= */
   document.addEventListener('click', function (e) {

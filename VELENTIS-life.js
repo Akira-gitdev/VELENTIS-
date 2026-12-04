@@ -42,7 +42,7 @@
     var opts = CATS.map(function (c) { return '<option>' + c + '</option>'; }).join('');
     var today = iso(new Date());
     $('v-spend').innerHTML =
-      bar(u.BACK_TOOLS, 'Expense notebook', '<button class="pill" style="margin-left:auto;height:44px;padding:0 16px;font-size:15px" data-act="sp-cur" aria-label="Change currency">' + esc(SP.cur) + '</button>') +
+      bar(u.BACK_TOOLS, 'Treasury', '<button class="pill" style="margin-left:auto;height:44px;padding:0 16px;font-size:15px" data-act="sp-cur" aria-label="Change currency">' + esc(SP.cur) + '</button>') +
       '<div class="card pad"><div class="head" style="align-items:center"><button class="icon-btn" data-act="sp-prev" aria-label="Previous month">' + ic('back') + '</button>' +
       '<div style="text-align:center"><div class="eyebrow">' + monthLabel(spMonth) + '</div><div class="big" style="font-size:30px">' + money(total) + '</div><div class="note">' + cmp + '</div></div>' +
       '<button class="icon-btn" data-act="sp-next" aria-label="Next month"' + (spMonth >= nowM ? ' disabled style="opacity:.35"' : '') + '>' + ic('chev') + '</button></div>' + budgetHTML + '</div>' +
@@ -167,7 +167,7 @@
       if (near.length) out += '<div class="sec"><h2>Almost there</h2></div><div class="list">' + near.map(function (o) { return recipeCard(o.r, o.i); }).join('') + '</div>';
     }
     $('v-chef').innerHTML =
-      bar(u.BACK_TOOLS, 'Fridge chef') +
+      bar(u.BACK_TOOLS, 'Atelier Culinaire') +
       '<form class="form" id="chForm" novalidate><input class="field" id="chIng" placeholder="Add an ingredient, like potato" aria-label="Ingredient" autocomplete="off" autocapitalize="none"><button class="add" type="submit">Add</button></form>' +
       (chips ? '<div class="chips">' + chips + '</div>' : '') +
       '<div class="chips">' + quick + '</div>' +
@@ -200,7 +200,7 @@
       return '<button class="card row btn" data-act="nt-open" data-id="' + x.id + '"><span class="chip">' + ic('notes') + '</span><span class="txt"><span class="nm">' + esc(ntTitle(x)) + '</span><br><span class="sub">' + esc((x.body || '').replace(/\s+/g, ' ').slice(0, 60) || 'Empty') + '</span></span>' + ic('chev') + '</button>';
     }).join('');
     $('v-notes').innerHTML =
-      bar(u.BACK_TOOLS, 'Notes vault', '<button class="add" style="margin-left:auto" data-act="nt-new">New</button>') +
+      bar(u.BACK_TOOLS, 'The Vault', '<button class="add" style="margin-left:auto" data-act="nt-new">New</button>') +
       (NT.notes.length ? '<input class="field" id="ntSearch" placeholder="Search notes" aria-label="Search notes" value="' + esc(nt.q) + '" autocomplete="off">' : '') +
       (rows ? '<div class="list">' + rows + '</div>' : '<div class="card empty"><h2>' + (NT.notes.length ? 'No match' : 'Your notes live here') + '</h2><p>' + (NT.notes.length ? 'Try a different word.' : 'Tap New to write your first note.') + '</p></div>');
   }
@@ -354,7 +354,7 @@
         '<div class="txt"><div class="nm">' + esc(i.title) + '</div><div class="sub">' + esc(i.kind) + ' · ' + st[1] + '</div></div>' +
         '<button class="icon-btn' + (pend ? ' warn' : '') + '" data-act="wt-del" data-id="' + i.id + '" aria-label="Delete ' + esc(i.title) + '">' + (pend ? 'Delete?' : ic('trash')) + '</button></li>';
     }).join('');
-    $('v-watch').innerHTML = bar(u.BACK_TOOLS, 'Watchlist') +
+    $('v-watch').innerHTML = bar(u.BACK_TOOLS, 'Curated') +
       '<div class="chips">' + ['All'].concat(KINDS).map(function (k) { return '<button class="tag' + (wf === k ? ' on' : '') + '" data-act="wt-filter" data-id="' + k + '" aria-pressed="' + (wf === k) + '">' + k + '</button>'; }).join('') + '</div>' +
       (rows ? '<ul class="list">' + rows + '</ul>' : '<div class="card empty"><h2>Nothing here yet</h2><p>Add the anime, songs, shows and books you want to get to.</p></div>') +
       '<form class="stack" id="wtForm" novalidate style="gap:8px"><div class="chips">' + KINDS.map(function (k) { return '<button type="button" class="tag' + (wk === k ? ' on' : '') + '" data-act="wt-kind" data-id="' + k + '" aria-pressed="' + (wk === k) + '">' + k + '</button>'; }).join('') + '</div>' +
@@ -391,7 +391,7 @@
         '<div class="txt"><div class="nm">' + esc(m.name) + '</div><div class="sub">' + esc(m.day) + ' · ' + clock(m.sec) + '</div></div>' +
         '<button class="icon-btn' + (pend ? ' warn' : '') + '" data-act="vm-del" data-id="' + m.id + '" aria-label="Delete memo">' + (pend ? 'Delete?' : ic('trash')) + '</button></li>';
     }).join('');
-    $('v-voice').innerHTML = bar(u.BACK_TOOLS, 'Voice memos') +
+    $('v-voice').innerHTML = bar(u.BACK_TOOLS, 'Whispers') +
       '<div class="card hero"><span class="chip">' + ic('mic') + '</span><h2 id="vmClock">' + (recording ? '0:00' : 'Ready') + '</h2><p>' + esc(vs.msg || (recording ? 'Recording. Tap stop when you are done.' : 'Tap the button and talk. Memos stay on this phone.')) + '</p></div>' +
       '<button class="btn2 main" data-act="vm-' + (recording ? 'stop' : 'start') + '">' + (recording ? 'Stop and save' : 'Start recording') + '</button>' +
       (rows ? '<ul class="list">' + rows + '</ul>' : '');

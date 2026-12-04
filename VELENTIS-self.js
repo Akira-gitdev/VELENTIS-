@@ -30,7 +30,7 @@
         '<button class="icon-btn' + (pend ? ' warn' : '') + '" data-act="pl-del" data-id="' + x.id + '" aria-label="Delete task">' + (pend ? 'Delete?' : ic('trash')) + '</button></li>';
     }).join('');
     $('v-plan').innerHTML =
-      bar(u.BACK_TOOLS, 'Daily planner') +
+      bar(u.BACK_TOOLS, 'Command Deck') +
       '<div class="card pad"><div class="head" style="align-items:center"><button class="icon-btn" data-act="pl-prev" aria-label="Previous day">' + ic('back') + '</button>' +
       '<div style="text-align:center"><div class="big" style="font-size:24px">' + dayLabel(plDay) + '</div><div class="note">' + (list.length ? done + ' of ' + list.length + ' done' : 'Nothing planned') + '</div></div>' +
       '<button class="icon-btn" data-act="pl-next" aria-label="Next day">' + ic('chev') + '</button></div>' + (list.length ? '<div class="bar"><i style="width:' + pct + '%"></i></div>' : '') + '</div>' +
@@ -78,7 +78,7 @@
       return '<button class="tag' + (foMin === m ? ' on' : '') + '"' + (run ? ' disabled' : '') + ' data-act="fo-pre" data-id="' + m + '">' + m + ' min</button>';
     }).join('');
     $('v-focus').innerHTML =
-      bar(u.BACK_TOOLS, 'Focus timer') +
+      bar(u.BACK_TOOLS, 'Zenith Hour') +
       '<div class="card pad" style="text-align:center"><div class="eyebrow">' + (run ? (running ? 'Stay with it' : 'Paused') : 'Ready') + '</div><div class="clock" id="clockTxt" aria-live="off">' + fmt(remainMs()) + '</div>' +
       '<div class="chips" style="justify-content:center">' + presets + '</div>' +
       (run ? '' : '<div class="form" style="margin-top:12px"><input class="field" id="foCustom" type="number" inputmode="numeric" min="1" max="180" placeholder="Custom minutes" aria-label="Custom minutes" autocomplete="off"><button class="add" data-act="fo-custom" type="button">Set</button></div>') + '</div>' +
@@ -116,7 +116,7 @@
       return '<li class="card row"><div class="txt"><div class="nm">' + MOODS[e.m - 1][1] + '</div><div class="sub">' + u.niceDate(k) + (e.note ? ' · ' + esc(e.note) : '') + '</div></div></li>';
     }).join('');
     $('v-mood').innerHTML =
-      bar(u.BACK_TOOLS, 'Mood journal') +
+      bar(u.BACK_TOOLS, 'Mindscape') +
       '<div class="card pad"><div class="eyebrow">How are you today?</div><div class="moods">' + buttons + '</div></div>' +
       '<form class="stack" id="mdForm" novalidate style="gap:8px"><textarea class="field" id="mdNote" maxlength="240" placeholder="A few words about your day (optional)" aria-label="Note">' + esc(cur ? cur.note || '' : '') + '</textarea><button class="add" type="submit" style="width:100%">' + (cur ? 'Update today' : 'Save today') + '</button><div class="err" id="mdErr" hidden>Pick a mood first.</div></form>' +
       '<div class="card pad"><div class="eyebrow">Last 14 days</div><div class="bars b14" role="img" aria-label="Mood over the last 14 days">' + bars + '</div></div>' +

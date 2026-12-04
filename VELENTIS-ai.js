@@ -281,7 +281,7 @@
   /* ---------- Text adventure ---------- */
   var GENRES = ['Fantasy', 'Mystery', 'Sci-fi', 'Survival', 'Funny', 'Spooky'];
   makeChat({
-    p: 'st', view: 'story', store: 'velentis.story.v1', title: 'Text adventure', event: 'story.turn', choices: true, temp: 0.95, max: 2500,
+    p: 'st', view: 'story', store: 'velentis.story.v1', title: 'Chronicle', event: 'story.turn', choices: true, temp: 0.95, max: 2500,
     empty: 'Your story will appear here.', placeholder: 'Or type your own action',
     setup: function (S) {
       var g = S.genre || '';

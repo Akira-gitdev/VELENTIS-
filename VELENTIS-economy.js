@@ -249,7 +249,7 @@
     var el = $('v-market'); if (!el) return;
     var body = M.tab === 'wallet' ? tabWallet() : M.tab === 'shop' ? tabShop() : M.tab === 'gifts' ? tabGifts() : M.tab === 'trades' ? tabTrades() : tabDuels();
     var badge = G.list.length ? ' (' + G.list.length + ')' : '';
-    el.innerHTML = bar(u.BACK_TOOLS, 'Market and wallet') +
+    el.innerHTML = bar(u.BACK_TOOLS, 'The Exchange') +
       '<div class="chips" role="tablist" style="margin-bottom:10px">' + TABS.map(function (t) { return '<button class="tag' + (M.tab === t[0] ? ' on' : '') + '" data-act="ec-tab" data-id="' + t[0] + '" aria-pressed="' + (M.tab === t[0]) + '">' + t[1] + (t[0] === 'gifts' ? badge : '') + '</button>'; }).join('') + '</div>' +
       (M.msg ? '<div class="card pad"><p class="note" style="margin:0">' + esc(M.msg) + '</p></div>' : '') + body;
     if (M.tab === 'wallet' && ok()) loadLog();
@@ -330,7 +330,7 @@
 
   V.registerSearch && V.registerSearch(function (q) {
     var out = [];
-    if (/market|wallet|gold|crystal|shop|gift|trade|duel|sell/.test(q)) out.push({ icon: 'wallet', title: 'Market and wallet', sub: 'Crystals, gold, gifts, trades, duels', to: 'market' });
+    if (/market|wallet|gold|crystal|shop|gift|trade|duel|sell/.test(q)) out.push({ icon: 'wallet', title: 'The Exchange', sub: 'Crystals, gold, gifts, trades, duels', to: 'market' });
     return out;
   });
 

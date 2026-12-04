@@ -178,9 +178,9 @@
   }
   function render() {
     var el = $('v-online'); if (!el) return;
-    if (!ready) { el.innerHTML = bar(u.BACK_TOOLS, 'Account and sync') + setupCard(); return; }
+    if (!ready) { el.innerHTML = bar(u.BACK_TOOLS, 'Identity') + setupCard(); return; }
     if (!sess) {
-      el.innerHTML = bar(u.BACK_TOOLS, 'Account and sync') +
+      el.innerHTML = bar(u.BACK_TOOLS, 'Identity') +
         '<div class="card pad"><div class="chips"><button class="tag' + (ui.tab === 'login' ? ' on' : '') + '" data-act="on-tab" data-id="login">Log in</button><button class="tag' + (ui.tab === 'signup' ? ' on' : '') + '" data-act="on-tab" data-id="signup">Create account</button></div>' +
         '<form class="stack" id="authForm" novalidate style="gap:8px;margin-top:12px"><input class="field" id="auUser" maxlength="20" autocapitalize="none" autocomplete="username" spellcheck="false" placeholder="Username (letters, numbers, _)" aria-label="Username"><input class="field" id="auPass" type="password" autocomplete="' + (ui.tab === 'signup' ? 'new-password' : 'current-password') + '" placeholder="Password (8 or more characters)" aria-label="Password">' +
         '<button class="add" type="submit" style="width:100%"' + (ui.busy ? ' disabled' : '') + '>' + (ui.busy ? 'One moment...' : ui.tab === 'signup' ? 'Create account' : 'Log in') + '</button>' + (ui.msg ? '<div class="err">' + esc(ui.msg) + '</div>' : '') + '</form></div>' +
@@ -190,7 +190,7 @@
     }
     var s = V.core.state(), li = V.core.levelInfo(s.total);
     var choose = ui.choose ? '<div class="card pad"><div class="eyebrow">Two copies found</div><p style="margin:6px 0 12px">The online copy is from ' + esc(new Date(ui.choose.updated_at).toLocaleString()) + (ui.choose.device ? ' (' + esc(ui.choose.device) + ')' : '') + '. Which one do you want to keep?</p><button class="btn2 main" data-act="on-merge" style="width:100%;margin-bottom:8px">Merge both (safest)</button><p class="note" style="margin:0 0 10px">Keeps everything from this phone and the online copy. Nothing is lost.</p><div class="duo"><button class="btn2" data-act="on-usecloud">Use online copy only</button><button class="btn2" data-act="on-usephone">Keep this phone only</button></div></div>' : '';
-    el.innerHTML = bar(u.BACK_TOOLS, 'Account and sync') +
+    el.innerHTML = bar(u.BACK_TOOLS, 'Identity') +
       '<div class="card pad"><div class="eyebrow">Signed in as</div><div class="big">' + esc(sess.username) + '</div><p class="note" style="margin-top:6px">Level ' + li.level + ' · ' + s.total + ' XP</p></div>' + choose +
       '<div class="card pad"><div class="eyebrow">Backup and sync</div><p class="note" style="margin:6px 0 12px">' + esc(ui.sync || (Y.at ? 'Last backup ' + ago(Y.at) : 'Not backed up yet')) + '</p><button class="btn2 main" data-act="on-sync"' + (ui.busy ? ' disabled' : '') + '>' + (ui.busy ? 'Working...' : 'Back up now') + '</button>' +
       '<label class="row" style="margin-top:12px;gap:10px;display:flex;align-items:center"><input type="checkbox" id="onAuto"' + (Y.auto ? ' checked' : '') + '> <span>Back up automatically</span></label>' +
@@ -218,7 +218,7 @@
   }
   function renderFriends() {
     var el = $('v-friends'); if (!el) return;
-    if (!ready || !sess) { el.innerHTML = bar(u.BACK_TOOLS, 'Friends') + '<div class="card hero"><span class="chip">' + ic('users') + '</span><h2>Log in first</h2><p>Friends need an account.</p></div><button class="btn2 main" data-act="go" data-to="online">Account and sync</button>'; return; }
+    if (!ready || !sess) { el.innerHTML = bar(u.BACK_TOOLS, 'Allies') + '<div class="card hero"><span class="chip">' + ic('users') + '</span><h2>Log in first</h2><p>Friends need an account.</p></div><button class="btn2 main" data-act="go" data-to="online">Account and sync</button>'; return; }
     var rows = fr.rows || [], incoming = [], outgoing = [], mine = [];
     rows.forEach(function (r) {
       var other = r.user_id === sess.id ? r.friend_id : r.user_id, p = fr.prof[other] || { username: 'hidden user', id: other };
@@ -231,7 +231,7 @@
       var line = function (label, a, b) { return '<div class="cmp"><span>' + label + '</span><b class="' + (a > b ? 'lead' : '') + '">' + a + '</b><b class="' + (b > a ? 'lead' : '') + '">' + b + '</b></div>'; };
       cmp = '<div class="card pad"><div class="cmp head"><span></span><b>You</b><b>' + esc(f.username) + '</b></div>' + line('Level', me.level, f.level) + line('XP this week', me.week_xp, f.week_xp || 0) + line('Total XP', me.total_xp, f.total_xp || 0) + line('Km this week', +me.week_km, +(f.week_km || 0)) + line('Areas explored', me.tiles, f.tiles || 0) + line('Best streak', me.best_streak, f.best_streak || 0) + '</div>';
     }
-    el.innerHTML = bar(u.BACK_TOOLS, 'Friends') +
+    el.innerHTML = bar(u.BACK_TOOLS, 'Allies') +
       '<form class="form" id="frForm" novalidate><input class="field" id="frName" maxlength="20" autocapitalize="none" spellcheck="false" placeholder="Add a friend by username" aria-label="Friend username" autocomplete="off"><button class="add" type="submit">Add</button></form>' +
       (fr.msg ? '<p class="note">' + esc(fr.msg) + '</p>' : '') + cmp +
       (incoming.length ? '<div class="eyebrow">Requests</div><ul class="list">' + incoming.map(function (p) { return row(p, '<button class="add" data-act="fr-yes" data-id="' + p.id + '">Accept</button><button class="icon-btn" data-act="fr-no" data-id="' + p.id + '" aria-label="Decline">' + ic('trash') + '</button>'); }).join('') + '</ul>' : '') +
@@ -259,13 +259,13 @@
   }
   function renderBoard() {
     var el = $('v-board'); if (!el) return;
-    if (!ready || !sess) { el.innerHTML = bar(u.BACK_TOOLS, 'Leaderboards') + '<div class="card hero"><span class="chip">' + ic('trophy') + '</span><h2>Log in first</h2><p>Leaderboards need an account.</p></div><button class="btn2 main" data-act="go" data-to="online">Account and sync</button>'; return; }
+    if (!ready || !sess) { el.innerHTML = bar(u.BACK_TOOLS, 'Hall of Legends') + '<div class="card hero"><span class="chip">' + ic('trophy') + '</span><h2>Log in first</h2><p>Leaderboards need an account.</p></div><button class="btn2 main" data-act="go" data-to="online">Account and sync</button>'; return; }
     var unit = lb.by === 'week_km' ? ' km' : lb.by === 'tiles' ? ' areas' : ' XP';
     var rows = (lb.rows || []).map(function (p, i) {
       var v = lb.by === 'week_km' ? (+p[lb.by]).toFixed(1) : p[lb.by];
       return '<li class="card row' + (p.id === sess.id ? ' me' : '') + '"><span class="rank">' + (i + 1) + '</span><div class="txt"><div class="nm">' + esc(p.username) + (p.id === sess.id ? ' (you)' : '') + '</div><div class="sub">Level ' + p.level + '</div></div><strong>' + v + unit + '</strong></li>';
     }).join('');
-    el.innerHTML = bar(u.BACK_TOOLS, 'Leaderboards') +
+    el.innerHTML = bar(u.BACK_TOOLS, 'Hall of Legends') +
       '<div class="chips">' + BYS.map(function (b) { return '<button class="tag' + (lb.by === b[0] ? ' on' : '') + '" data-act="lb2-by" data-id="' + b[0] + '">' + b[1] + '</button>'; }).join('') + '</div>' +
       '<div class="chips"><button class="tag' + (lb.scope === 'all' ? ' on' : '') + '" data-act="lb2-scope" data-id="all">Everyone</button><button class="tag' + (lb.scope === 'friends' ? ' on' : '') + '" data-act="lb2-scope" data-id="friends">Friends</button></div>' +
       (lb.msg ? '<p class="note">' + esc(lb.msg) + '</p>' : '') +
@@ -321,7 +321,7 @@
       }).catch(function (er) { fr.msg = /duplicate|already/.test(er.raw || '') ? 'You already have a request with them.' : plain(er); renderFriends(); });
     }
   });
-  V.registerSearch(function (q) { return /acc|sync|login|friend|board|rank/.test(q) ? [{ icon: 'cloud', title: 'Account and sync', sub: 'Online', to: 'online' }] : []; });
+  V.registerSearch(function (q) { return /acc|sync|login|friend|board|rank/.test(q) ? [{ icon: 'cloud', title: 'Identity', sub: 'Online', to: 'online' }] : []; });
 
   /* on app start: if signed in, quietly check for a newer copy from another phone */
   if (ready && sess) setTimeout(function () { checkCloud(false).catch(function () {}); }, 2500);
