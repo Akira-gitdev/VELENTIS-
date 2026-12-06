@@ -1,7 +1,7 @@
 /* VELENTIS update banner: shows "New version ready" when the server knows a newer build than this app. */
 (function () {
   'use strict';
-  var BUILD = 10;
+  var BUILD = 11;
   window.VELENTIS_VERSION = BUILD;
   var V = window.Velentis, SKEY = 'velentis.update.seen';
   function seen() { try { return Number(localStorage.getItem(SKEY)) || 0; } catch (e) { return 0; } }

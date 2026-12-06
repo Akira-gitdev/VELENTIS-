@@ -33,12 +33,82 @@
   function unx(x, z) { return x / (Math.pow(2, z) * TS) * 360 - 180; }
   function uny(y, z) { var n = Math.PI - 2 * Math.PI * y / (Math.pow(2, z) * TS); return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); }
 
+  /* ---------- offline map pictures: kept on this phone, saved around where you run ---------- */
+  var OK = 'velentis.map.offline', LK = 'velentis.map.last', db = null, dbTry = null;
+  function offOn() { try { return localStorage.getItem(OK) !== 'off'; } catch (e) { return true; } }
+  function offSet(b) { try { localStorage.setItem(OK, b ? 'on' : 'off'); } catch (e) {} }
+  function openDb() {
+    if (dbTry) return dbTry;
+    dbTry = new Promise(function (res) {
+      try {
+        var r = indexedDB.open('velentis-maps', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('tiles'); };
+        r.onsuccess = function () { db = r.result; res(db); };
+        r.onerror = function () { res(null); };
+      } catch (e) { res(null); }
+    });
+    return dbTry;
+  }
+  function tkey(pid, z, x, y) { return pid + '/' + z + '/' + x + '/' + y; }
+  function dbGet(k) {
+    return openDb().then(function (d) { return d ? new Promise(function (res) { try { var q = d.transaction('tiles').objectStore('tiles').get(k); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { res(null); }; } catch (e) { res(null); } }) : null; });
+  }
+  function dbPut(k, blob) { return openDb().then(function (d) { if (!d) return; try { d.transaction('tiles', 'readwrite').objectStore('tiles').put(blob, k); } catch (e) {} }); }
+  function dbCount() { return openDb().then(function (d) { return d ? new Promise(function (res) { try { var q = d.transaction('tiles').objectStore('tiles').count(); q.onsuccess = function () { res(q.result); }; q.onerror = function () { res(0); }; } catch (e) { res(0); } }) : 0; }); }
+  function dbClear() { return openDb().then(function (d) { if (!d) return; try { d.transaction('tiles', 'readwrite').objectStore('tiles').clear(); } catch (e) {} }); }
+  function fetchTile(P, z, x, y) {
+    var url = P.url(z, x, y);
+    return fetch(url, { mode: 'cors' }).then(function (r) { if (!r.ok) throw new Error('tile'); return r.blob(); }).then(function (b) { if (offOn() && b.size > 100) dbPut(tkey(P.id, z, x, y), b); return b; });
+  }
+  /* save the pictures around a spot: about 1.5 km, zoom 13 to 17, a few at a time, and only when it has moved on */
+  var busy = false;
+  function prefetch(lat, lon) {
+    if (busy || !offOn() || !navigator.onLine) return;
+    try { var l = JSON.parse(localStorage.getItem(LK) || 'null'); if (l && Date.now() - l.t < 864e5 && metres([l.lat, l.lon], [lat, lon]) < 600) return; } catch (e) {}
+    busy = true; var P = PROVIDERS[prov], list = [], R = 1500;
+    var dLat = R / 111320, dLon = R / (111320 * Math.max(0.2, Math.cos(lat * D2R)));
+    for (var z = 13; z <= 17; z++) {
+      var n = Math.pow(2, z), xa = Math.floor(wx(lon - dLon, z) / TS), xb = Math.floor(wx(lon + dLon, z) / TS), ya = Math.floor(wy(lat + dLat, z) / TS), yb = Math.floor(wy(lat - dLat, z) / TS);
+      for (var x = xa; x <= xb; x++) for (var y = ya; y <= yb; y++) if (y >= 0 && y < n) list.push([z, ((x % n) + n) % n, y]);
+    }
+    list = list.slice(0, 260);
+    dbCount().then(function (c) {
+      if (c > 1200) return dbClear();
+    }).then(function () {
+      var i = 0;
+      function next() {
+        if (i >= list.length || !offOn() || !navigator.onLine) { busy = false; if (i >= list.length) { try { localStorage.setItem(LK, JSON.stringify({ lat: lat, lon: lon, t: Date.now() })); } catch (e) {} } return; }
+        var t = list[i++];
+        dbGet(tkey(P.id, t[0], t[1], t[2])).then(function (have) { if (have) return next(); fetchTile(P, t[0], t[1], t[2]).then(function () { setTimeout(next, 120); }, function () { setTimeout(next, 120); }); });
+      }
+      next();
+    });
+  }
+  function offLabel() { return offOn() ? 'On: your local map is saved for no-internet use' : 'Off: maps need internet'; }
+  function ask() {
+    var seen = false; try { seen = localStorage.getItem('velentis.map.asked') === '1'; } catch (e) {}
+    if (seen || document.getElementById('mapAsk')) return;
+    try { localStorage.setItem('velentis.map.asked', '1'); } catch (e) {}
+    var d = document.createElement('div'); d.id = 'mapAsk'; d.setAttribute('role', 'dialog');
+    d.style.cssText = 'position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+    d.innerHTML = '<div class="card pad stack" style="max-width:340px;gap:10px;background:var(--card-solid,#f6ead8);color:var(--fg,#3a2814)"><h2 style="margin:0">Offline maps</h2><p class="note" style="margin:0;color:inherit">Your local map will be saved on this phone (about 5 to 10 MB), so runs still show a map with no internet. It is on now. You can turn it off here or later in Me, under Offline maps.</p><button class="btn2 main" data-mo="keep">Keep it on</button><button class="btn2" data-mo="off">Turn off</button></div>';
+    d.addEventListener('click', function (e) { var b = e.target.closest('[data-mo]'); if (!b) return; if (b.getAttribute('data-mo') === 'off') offSet(false); d.remove(); });
+    document.body.appendChild(d);
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-act="mapToggle"]'); if (!b) return;
+    var on = !offOn(); offSet(on);
+    var sub = b.querySelector('.sub'); if (sub) sub.textContent = offLabel();
+    if (!on) { dbClear(); try { localStorage.removeItem(LK); } catch (x) {} if (V.toast) V.toast('Offline maps off, saved maps deleted'); } else if (V.toast) V.toast('Offline maps on');
+  });
+
   function tileImg(z, x, y, dark, hi, redraw) {
     var P = PROVIDERS[prov], k = P.id + (dark ? 'd' : 'l') + '/' + z + '/' + x + '/' + y, e = cache[k];
     if (e) return e.ok ? e.im : null;
     var im = new Image(); e = cache[k] = { im: im, ok: false }; order.push(k);
     if (order.length > 400) { var o = order.shift(); delete cache[o]; }
     im.onload = function () {
+      if (im._u) { try { setTimeout(function () { URL.revokeObjectURL(im._u); }, 4000); } catch (e) {} }
       if (dark) {        /* these maps are light, so turn them into a dark map once, when they arrive */
         try { var c = document.createElement('canvas'); c.width = im.naturalWidth || 256; c.height = im.naturalHeight || 256; var g = c.getContext('2d'); g.filter = 'invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.8)'; g.drawImage(im, 0, 0); e.im = c; } catch (x2) {}
       }
@@ -48,7 +118,16 @@
       bad++; delete cache[k];
       if (bad >= 8 && prov < PROVIDERS.length - 1) { prov++; bad = 0; cache = {}; order = []; var cr = document.querySelectorAll('.vm-credit'); for (var i = 0; i < cr.length; i++) cr[i].textContent = PROVIDERS[prov].credit; redraw(); }
     };
-    im.src = P.url(z, x, y);
+    (function () {
+      var url = P.url(z, x, y), k2 = tkey(P.id, z, x, y), done = false;
+      function use(b) { done = true; var u = URL.createObjectURL(b); im._u = u; im.src = u; }
+      function direct() { if (!done) { done = true; im.src = url; } }
+      dbGet(k2).then(function (b) {
+        if (b) return use(b);
+        if (!offOn() || !navigator.onLine) return direct();
+        fetchTile(P, z, x, y).then(use, direct);
+      }).catch(direct);
+    })();
     return null;
   }
 
@@ -254,6 +333,7 @@
           else if (!M.prev) M.prev = { lat: p.lat, lon: p.lon };
         }
         M.me = p; if (p && M.follow) { M.lat = p.lat; M.lon = p.lon; } redraw();
+        if (p && M.live) { ask(); prefetch(p.lat, p.lon); }
       },
       heading: function () { return M.hdg; },
       mode: function (m) { if (m) { M.mode = m; setModeUi(); redraw(); } return M.mode; },
@@ -304,5 +384,5 @@
       return out;
     });
   }
-  V.map = { places: places, mount: mount, snap: snap, route: route, rel: rel, bearing: bearingTo, thin: thin };
+  V.map = { offline: { on: offOn, set: offSet, label: offLabel, clear: dbClear, count: dbCount }, places: places, mount: mount, snap: snap, route: route, rel: rel, bearing: bearingTo, thin: thin };
 })();
